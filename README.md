@@ -32,4 +32,4 @@ Manbalar: [Budjet kodeksi](https://lex.uz/uz/acts/-2304138), [Soliq kodeksi](htt
 
 ## Rasmli assetlar
 
-`public/assets/scene-01.webp` dan `scene-08.webp` gacha har bir sahifaga alohida optimallashtirilgan rasm; `coins.webp` va `rings.webp` mustaqil bezak qatlamlari. Ular taqdimot uchun maxsus yaratilgan **illustrativ** sahnalar; tarixiy hujjat yoki fotojurnalistik dalil sifatida ishlatilmaydi. Kartochkalar, grafiklar, matn va sonlar HTML/SVG qatlamlari sifatida tahrirlanadi, shuning uchun proyektorda o‘qilishi va interaktivligi saqlanadi.
+`public/assets/game-scene-01.webp` dan `game-scene-08.webp` gacha har bir sahifaga alohida optimallashtirilgan yorqin 3D o‘yin uslubidagi rasm; `coins.webp`, `button-plate.webp` va alohida `badge-*.webp` bezak qatlamlari. Ular taqdimot uchun maxsus yaratilgan **illustrativ** sahnalar; tarixiy hujjat yoki fotojurnalistik dalil sifatida ishlatilmaydi. Kartochkalar, grafiklar, matn va sonlar HTML/SVG qatlamlari sifatida tahrirlanadi, shuning uchun proyektorda o‘qilishi va interaktivligi saqlanadi.
