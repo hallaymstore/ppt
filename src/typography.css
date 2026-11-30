@@ -263,6 +263,38 @@
 .text-button { color: #ffe5a4; text-shadow: 0 2px #50235f; }
 .dashboard-note, .disclaimer { color: #fff0d3 !important; }
 
+/* Compact projector windows have less vertical room than a 16:9 monitor.
+   Keep the question and all answers visible before the presenter scrolls. */
+@media (min-width: 801px) and (max-height: 760px) {
+  .stage-content { inset: 9% 5.2% 8%; }
+  .stage--budget-hub .slide-intro,
+  .stage--finance-hub .slide-intro,
+  .stage--tax-hub .slide-intro,
+  .stage--debt-hub .slide-intro,
+  .stage--policy-hub .slide-intro,
+  .stage--dashboard-hub .slide-intro,
+  .stage--finish-hub .slide-intro { margin-bottom: 1.2%; }
+  .slide-intro h2 { font-size: clamp(26px, 2.5vw, 38px); margin: 8px 0 6px; }
+  .slide-intro p { font-size: clamp(13px, 1.03vw, 15px); line-height: 1.31; }
+  .hub-tabs button { min-height: 29px; padding-top: 5px; padding-bottom: 7px; }
+  .hub-tabs { padding-bottom: 3px; }
+  .explain-box { justify-content: flex-start; padding: 9px 12px; overflow-y: auto; }
+  .explain-box h3 { font-size: clamp(19px, 1.75vw, 26px); margin: 5px 0 4px; }
+  .explain-box p { font-size: clamp(12px, .97vw, 14px); line-height: 1.27; }
+  .inline-flow { margin-top: 7px; }
+  .inline-flow span { padding: 4px 7px; font-size: 11px; }
+  .compact-facts p { font-size: clamp(12px, .94vw, 14px); padding: 7px 10px; }
+  .quick-check { justify-content: flex-start; padding: 7px 12px; overflow-y: auto; }
+  .quick-gem { width: 23px; height: 23px; }
+  .quick-mark span { font-size: 10px; }
+  .quick-check h3 { font-size: clamp(18px, 1.58vw, 23px); line-height: 1.12; margin: 4px 0 7px; }
+  .quick-answers { gap: 6px; }
+  .quick-answers button { min-height: 43px; padding: 4px 7px; font-size: 11px; gap: 6px; }
+  .quick-answers button strong { font-size: 19px; }
+  .quick-feedback { margin-top: 6px; gap: 6px; }
+  .quick-feedback p { font-size: 11px; }
+}
+
 @media (max-width: 800px) {
   .hub-tabs button { font-size: 10px; padding-left: 14px !important; }
   .explain-box::after, .stat-card::after, .hub-rates > div::after { width: 24px; height: 24px; }
