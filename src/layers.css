@@ -1,0 +1,170 @@
+/* A real picture background, eight independent 3D foreground cutouts, and
+   four independently placed ornamental corner images build each scene. */
+.stage-bg > img {
+  filter: saturate(1.28) brightness(1.17) contrast(1.035);
+}
+.stage-vignette,
+.stage--hero .stage-vignette {
+  background: linear-gradient(90deg, rgba(30, 8, 70, .36) 0%, rgba(30, 8, 70, .16) 39%, transparent 70%),
+    linear-gradient(0deg, rgba(23, 7, 53, .28), transparent 28%);
+}
+.stage-grid { opacity: .09; }
+.stage-noise { opacity: .035; }
+
+.stage-ornate {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border: 1px solid #ffe5a17a;
+  box-shadow: inset 0 0 0 3px #6d287b94, inset 0 0 0 5px #ffc9688a;
+}
+.stage-ornate::before,
+.stage-ornate::after {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent, #ffe8a4b8 20%, #fff6ce 50%, #ffe8a4b8 80%, transparent);
+  box-shadow: 0 0 8px #f6accc;
+}
+.stage-ornate::before { top: 1.1%; }
+.stage-ornate::after { bottom: 1.1%; }
+.stage-ornate img {
+  position: absolute;
+  display: block;
+  width: 21%;
+  height: auto;
+  max-height: 38%;
+  object-fit: contain;
+  opacity: .68;
+  filter: drop-shadow(0 4px 7px #2e0a55a0);
+  animation: cornerBreath 9s ease-in-out infinite alternate;
+}
+.stage-ornate .ornate-tl { top: -1.5%; left: -1.2%; }
+.stage-ornate .ornate-tr { top: -1.5%; right: -1.2%; animation-delay: -2s; }
+.stage-ornate .ornate-bl { bottom: -1.5%; left: -1.2%; animation-delay: -4s; }
+.stage-ornate .ornate-br { bottom: -1.5%; right: -1.2%; animation-delay: -6s; }
+@keyframes cornerBreath { from { opacity: .55; transform: scale(.99); } to { opacity: .76; transform: scale(1.015); } }
+
+.scene-relic-wrap {
+  position: absolute;
+  z-index: 2;
+  width: 17.5%;
+  right: 2.6%;
+  top: 10%;
+  pointer-events: none;
+  transform-origin: center;
+  animation: relicFloat 7s ease-in-out infinite alternate;
+}
+.scene-relic-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: saturate(1.1) brightness(1.1) drop-shadow(0 10px 13px #250542b8)
+    drop-shadow(0 0 13px #ffe0989b);
+}
+@keyframes relicFloat {
+  0% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  100% { transform: translate3d(-5px, 8px, 0) rotate(2deg); }
+}
+.relic-1 { width: 21%; top: 18%; right: 4%; }
+.relic-2 { width: 17.5%; top: 9%; right: 4.5%; }
+.relic-3 { width: 18%; top: 11%; right: 4%; }
+.relic-4 { width: 17%; top: 12%; right: 4%; }
+.relic-5 { width: 18%; top: 11%; right: 4%; }
+.relic-6 { width: 18%; top: 10%; right: 4%; }
+.relic-7 { width: 19%; top: 9%; right: 3%; }
+.relic-8 { width: 17%; top: 9%; right: 4%; }
+.stage-emblem { display: none; }
+.stage--hero .hero-coin-cutout { width: 25%; bottom: -16%; right: -2%; }
+.stage--hero .hero-game-medal { width: 9%; right: 26%; top: 26%; }
+
+/* The scene now explains through cards, tabs and chart marks; the headline
+   takes less of the projector surface than it did in the prior version. */
+.stage-content { inset: 8.4% 5.4% 7.7%; }
+.slide-intro { max-width: 100%; margin-bottom: 1.15%; }
+.stage--budget-hub .slide-intro,
+.stage--finance-hub .slide-intro,
+.stage--tax-hub .slide-intro,
+.stage--debt-hub .slide-intro,
+.stage--policy-hub .slide-intro,
+.stage--dashboard-hub .slide-intro,
+.stage--finish-hub .slide-intro { margin-bottom: 1.15%; }
+.slide-intro h2 {
+  font-size: clamp(25px, 2.45vw, 42px);
+  line-height: 1.04;
+  max-width: 75%;
+  margin: 7px 0 5px;
+}
+.slide-intro p {
+  font-size: clamp(12px, 1.08vw, 17px);
+  line-height: 1.32;
+  max-width: 74%;
+}
+.eyebrow { font-size: 11px; }
+.hero-layout h1 { font-size: clamp(54px, 6.3vw, 99px); }
+.hero-sub { font-size: clamp(14px, 1.28vw, 20px); }
+.presentation-mode .slide-intro h2 { font-size: clamp(31px, 2.8vw, 54px); }
+.presentation-mode .slide-intro p { font-size: clamp(15px, 1.1vw, 20px); }
+.presentation-mode .stage-content { inset: 8.2% 5.4% 7.6%; }
+
+/* Clearer translucent plates leave the actual scene legible behind them. */
+.explain-box, .sim-panel, .sim-result, .scenario-view,
+.stat-card, .quick-check, .quiz-wrap, .hub-rates > div {
+  background: linear-gradient(142deg, #7d32a7c4 0%, #4a2075d9 47%, #261255db 100%);
+  backdrop-filter: blur(3px);
+}
+.compact-facts p {
+  background: linear-gradient(110deg, #6c2d98c8, #361b69d9 76%);
+  backdrop-filter: blur(3px);
+}
+.hub-chart, .chart-panel {
+  background: linear-gradient(150deg, #0c1b37db, #1d1748b8);
+  backdrop-filter: blur(2px);
+  border-color: #efcc85d6;
+}
+.mini-table > div { background: linear-gradient(120deg, #552576e8, #30205fdc); }
+.sim-panel, .sim-result, .scenario-view { color: #fff6e9; }
+.stage-footer { z-index: 5; }
+
+.performance-mode .stage-ornate img,
+.performance-mode .scene-relic-wrap { animation: none; }
+.performance-mode .scene-relic-wrap img { filter: drop-shadow(0 5px 7px #250542a0); }
+.performance-mode .explain-box,
+.performance-mode .sim-panel,
+.performance-mode .sim-result,
+.performance-mode .scenario-view,
+.performance-mode .hub-chart,
+.performance-mode .chart-panel { backdrop-filter: none; }
+
+@media (max-width: 800px) {
+  .stage-content, .presentation-mode .stage-content {
+    position: relative;
+    inset: auto;
+    padding: 72px 22px 75px;
+    min-height: calc(100dvh - 127px);
+  }
+  .stage-ornate { position: fixed; height: 100dvh; }
+  .stage-ornate img { width: 145px; max-height: 145px; opacity: .42; }
+  .scene-relic-wrap { position: absolute; width: 31%; top: 72px; right: 3%; opacity: .78; }
+  .relic-1, .relic-2, .relic-3, .relic-4, .relic-5, .relic-6, .relic-7, .relic-8 { width: 30%; top: 85px; right: 2%; }
+  .slide-intro { max-width: 100%; }
+  .slide-intro h2 { max-width: 84%; font-size: clamp(27px, 7vw, 39px); }
+  .slide-intro p { max-width: 93%; font-size: 15px; }
+  .hero-layout h1 { font-size: clamp(51px, 11vw, 82px); }
+  .stage--hero .hero-game-medal { width: 17%; right: 4%; top: 20%; }
+  .stage--hero .hero-coin-cutout { width: 46%; bottom: -10%; }
+  .presentation-mode .slide-intro h2 { font-size: clamp(28px, 7.5vw, 43px); }
+  .presentation-mode .slide-intro p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-ornate img, .scene-relic-wrap { animation: none; }
+}
+@media print {
+  .stage-ornate, .scene-relic-wrap { display: none; }
+}
