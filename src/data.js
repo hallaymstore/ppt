@@ -14,7 +14,7 @@ export const sources = {
   strategy: { label: 'IMV · 2026–2028 fiskal strategiya', url: 'https://www.imv.uz/media/filestore/fiskal_strategiya_2026-2028_.pdf' },
   openbudget: { label: 'Ochiq budjet portali', url: 'https://openbudget.uz/' },
   stat: { label: 'Milliy statistika qo‘mitasi', url: 'https://stat.uz/' },
-  eu: { label: 'Yevropa Komissiyasi · fiskal qoidalar', url: 'https://economy-finance.ec.europa.eu/economic-and-fiscal-governance/stability-and-growth-pact_en' },
+  eu: { label: 'Yevropa Komissiyasi · fiskal qoidalar', url: 'https://economy-finance.ec.europa.eu/economic-governance-framework/stability-and-growth-pact_en' },
 };
 
 export const budgetSeries = [

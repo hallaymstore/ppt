@@ -1,0 +1,277 @@
+/* Character-level game typography remains real, selectable Uzbek text.
+   Separate picture assets supply gems, medals, and the miniature UI furniture. */
+@font-face {
+  font-family: GameDisplay;
+  src: url('/assets/game-display.ttf') format('truetype');
+  font-display: swap;
+  font-weight: 800 1000;
+}
+@font-face {
+  font-family: GameText;
+  src: url('/assets/game-text.ttf') format('truetype');
+  font-display: swap;
+  font-weight: 500 800;
+}
+
+:root {
+  --gold: #ffdc87;
+  --mint: #84f6d7;
+}
+.app, .app button, .app input {
+  font-family: GameText, 'Open Sans', system-ui, sans-serif;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  text-rendering: geometricPrecision;
+}
+.app p, .app li, .app small, .app .compact-facts, .app .quiz-options button,
+.app .quick-answers button, .app .sources-grid a {
+  text-shadow: 0 1px 2px #230e43, 0 0 8px #260a3b63;
+}
+.app h1, .app h2, .app h3, .app h4,
+.app strong, .app .chip, .app .eyebrow, .app .hero-eyebrow,
+.app .hub-tabs button, .app .nav-button, .app .stat-card b,
+.app .huge-metric, .app .compact-facts b, .app .quick-answers strong {
+  font-family: GameDisplay, 'Open Sans', system-ui, sans-serif;
+  font-weight: 900;
+}
+.hero-layout h1 {
+  letter-spacing: -.066em;
+  -webkit-text-stroke: 1.3px #ffeeb8;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #aa67bd, 0 5px 0 #642882,
+    0 9px 0 #351348, 0 15px 23px #1a063f, 0 0 32px #f6a9ff96;
+}
+.hero-layout h1 em {
+  -webkit-text-stroke: 1.3px #fff4b9;
+  text-shadow: 0 2px 0 #d38275, 0 5px 0 #a04a7c,
+    0 9px 0 #542567, 0 15px 25px #1c0b3e, 0 0 28px #ffdc83;
+}
+.slide-intro h2 {
+  letter-spacing: -.038em;
+  -webkit-text-stroke: .6px #fff2c6;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #a052ae, 0 4px 0 #5d287b,
+    0 7px 13px #1a063b, 0 0 20px #ffcbe78c;
+}
+.explain-box h3, .scenario-view h3, .quick-check h3,
+.quiz-wrap h3, .quiz-finish h3 {
+  letter-spacing: -.035em;
+  color: #fff3d4;
+  text-shadow: 0 2px 0 #914f92, 0 4px 0 #4a226e,
+    0 8px 13px #1c0b42, 0 0 12px #ffdc8655;
+}
+.stage-topline, .stage-footer, .top-center, .controlbar,
+.eyebrow, .hero-eyebrow, .chip, .stat-label, .result-eyebrow,
+.sim-caption, .dashboard-note, .source-link {
+  letter-spacing: .075em;
+  text-shadow: 0 1px 0 #532961, 0 2px 5px #1c0c37;
+}
+.eyebrow::before, .hero-eyebrow::before {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  transform: rotate(45deg);
+  border: 2px solid #fff0bc;
+  border-radius: 3px;
+  background: radial-gradient(circle at 30% 25%, #fff, #ff769e 40%, #be296f 74%);
+  box-shadow: 0 0 0 2px #6a2b77, 0 0 12px #ff8fca;
+}
+.hero-eyebrow span, .top-center > span:last-child {
+  color: #fff2ba;
+  text-shadow: 0 1px 0 #723b71, 0 0 9px #fbd578;
+}
+.stage-topline i, .control-mid i, .rail-text span {
+  color: #ffbfdd;
+  text-shadow: 0 0 7px #ff80c9;
+}
+
+/* Raised card plates: double metal edge, a real ruby or emerald stud, and
+   tiny corner facets. No card is left as a plain translucent rectangle. */
+.explain-box, .compact-facts p, .sim-panel, .sim-result,
+.scenario-view, .hub-chart, .mini-table > div, .stat-card,
+.quick-check, .quiz-wrap, .sources-grid a, .hub-rates > div {
+  position: relative;
+  isolation: isolate;
+  border-color: #ffd990;
+  background-image: linear-gradient(137deg, #934ab2e8 0%, #54287fef 40%, #2b185feb 100%);
+  box-shadow: inset 0 2px 0 #fff6c4b3,
+    inset 3px 0 0 #dc8db15c, inset -3px 0 0 #25104c9c,
+    inset 0 -6px 0 #25104b, 0 6px 0 #39205a,
+    0 11px 0 #160936, 0 16px 24px #14052da8,
+    0 0 22px #eda8f654;
+}
+.explain-box::after, .sim-result::after, .stat-card::after,
+.quick-check::after, .quiz-wrap::after, .hub-rates > div::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  background: url('/assets/badge-ruby.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px #2a063a);
+  opacity: .94;
+  pointer-events: none;
+}
+.explain-box:nth-child(even)::after, .stat-card:nth-child(even)::after,
+.hub-rates > div:nth-child(even)::after {
+  background-image: url('/assets/badge-emerald.webp');
+}
+.stat-card::after { width: 28px; height: 28px; }
+.quiz-wrap::after, .quick-check::after { width: 39px; height: 39px; top: 5px; right: 7px; }
+.compact-facts p {
+  background-image: linear-gradient(115deg, #732e9ee9, #402176f5 65%, #281458ef);
+  border-left: 4px solid #ffcd79;
+  padding-right: 17px;
+}
+.compact-facts p b {
+  color: #ffe290;
+  font-size: clamp(18px, 2vw, 26px);
+  min-width: 31px;
+  text-shadow: 0 2px 0 #a74f69, 0 4px 4px #1c0a3c;
+}
+.compact-facts p::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: #fff7c5;
+  box-shadow: 0 0 7px 2px #ffd989;
+}
+.explain-box h3, .scenario-view h3 { max-width: calc(100% - 17px); }
+.explain-box p, .quick-check h3 { color: #fff9ef; }
+.hub-rates > div b, .huge-metric, .stat-card b,
+.quiz-finish strong, .scenario-metrics b {
+  font-family: GameDisplay, system-ui, sans-serif;
+  color: #ffdf81;
+  -webkit-text-stroke: .3px #fff3c6;
+  text-shadow: 0 2px 0 #c46a77, 0 4px 0 #752e78,
+    0 7px 10px #200b3e, 0 0 16px #ffe08e87;
+}
+.huge-metric em { color: #fff3d9; }
+.hub-rates > div span, .stat-label, .result-eyebrow {
+  color: #fff4d8;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+.chip, .chip.gold {
+  color: #522151;
+  background: linear-gradient(#fff3b2, #efbc60 48%, #c67a3e);
+  border: 2px solid #fff2bb;
+  border-radius: 5px;
+  text-shadow: 0 1px #ffe6aa;
+  box-shadow: inset 0 1px #fff9dd, 0 3px 0 #813e61,
+    0 5px 7px #280d4099;
+  letter-spacing: .09em;
+}
+.chip::before {
+  content: '✦';
+  font-size: 11px;
+  color: #b23d72;
+  padding-right: 5px;
+}
+
+/* Small labels and punctuation use the same embossed lettering as the title. */
+.hub-tabs button, .quick-answers button, .quiz-options button,
+.scenario-option, .action-button, .tab-row button,
+.fullscreen-controls button, .nav-button {
+  font-family: GameDisplay, system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: .01em;
+  -webkit-text-stroke: .15px #fff4d2;
+  text-shadow: 0 1px 0 #9d4581, 0 2px 0 #552365,
+    0 4px 5px #210b3e;
+}
+.hub-tabs button { position: relative; font-size: 12px; padding-left: 19px !important; }
+.hub-tabs button::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: -5px;
+  left: -4px;
+  background: url('/assets/badge-emerald.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px #241044);
+}
+.hub-tabs button.selected::before { background-image: url('/assets/badge-ruby.webp'); }
+.hub-tabs button:active, .nav-button:active,
+.quick-answers button:active, .quiz-options button:active {
+  transform: translateY(2px) scale(.985);
+  filter: brightness(.95);
+}
+.quick-mark { display: inline-flex; align-items: center; gap: 8px; }
+.quick-gem { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 0 6px #ff709a); }
+.quick-mark span { color: #ffe69c; font-size: 12px; text-shadow: 0 2px 4px #351145; }
+.quick-answers button strong, .quiz-options button span {
+  color: #ffe39b;
+  text-shadow: 0 2px 0 #883c72, 0 0 9px #ffd85f;
+}
+.quick-feedback b { color: #ffe9a2; }
+.scenario-option { align-items: flex-start; }
+.scenario-option img { width: 53px; height: 53px; object-fit: contain; filter: drop-shadow(0 3px 7px #1a073c); }
+.scenario-option.active img { animation: coinFloat 3s ease-in-out infinite; }
+.scenario-option b { color: #fff4dc; }
+.quiz-finish .badge-art {
+  width: min(106px, 22%);
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 5px;
+  filter: drop-shadow(0 0 14px #ffcb64);
+}
+.quiz-progress, .progress-track {
+  border: 1px solid #ffd990;
+  box-shadow: inset 0 2px 3px #1d093e, 0 0 8px #df9dc7;
+}
+.quiz-progress i, .progress-track i {
+  background: linear-gradient(90deg, #e65ca4, #ffd96e 53%, #fff7c2);
+  box-shadow: 0 0 12px #fbd280;
+}
+.source-link::before {
+  content: '◆';
+  color: #ffe092;
+  font-size: 9px;
+  margin-right: 2px;
+  text-shadow: 0 0 7px #ffd471;
+}
+.sources-grid a { color: #fff3d9; font-weight: 800; }
+.sources-grid a::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  right: 2px;
+  top: 2px;
+  transform: rotate(45deg);
+  background: #fff1b2;
+  box-shadow: 0 0 8px #ffd266;
+}
+.tab-row button {
+  background: url('/assets/button-plate.webp') center / 100% 100% no-repeat;
+  border: 0;
+  color: #fff3dd;
+  min-height: 34px;
+}
+.tab-row button.selected { background: url('/assets/button-plate.webp') center / 100% 100% no-repeat; color: #fff; filter: brightness(1.2) drop-shadow(0 0 8px #ffd478); }
+.range-field strong, .remaining b, .result-comparison b, .mini-table strong {
+  font-family: GameDisplay, system-ui, sans-serif;
+  color: #ffdf8e;
+  text-shadow: 0 1px #943f6c, 0 0 9px #f7bf6b77;
+}
+.text-button { color: #ffe5a4; text-shadow: 0 2px #50235f; }
+.dashboard-note, .disclaimer { color: #fff0d3 !important; }
+
+@media (max-width: 800px) {
+  .hub-tabs button { font-size: 10px; padding-left: 14px !important; }
+  .explain-box::after, .stat-card::after, .hub-rates > div::after { width: 24px; height: 24px; }
+  .scenario-option img { width: 42px; height: 42px; }
+  .hero-layout h1 { -webkit-text-stroke: .7px #fff1c6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenario-option.active img { animation: none; }
+}
+@media print {
+  .stage-topline, .stage-footer { text-shadow: none; }
+}
