@@ -1,6 +1,6 @@
 # FISCAL STRATEGY
 
-Makroiqtisodiyot fanidan 33 sahnali interaktiv veb-taqdimot. Tayyorladi: **Abdurahmon Qoryogdiyev**.
+Makroiqtisodiyot fanidan 8 batafsil sahifali interaktiv veb-taqdimot. Tayyorladi: **Abdurahmon Qoryogdiyev**.
 
 ## Ishga tushirish
 
@@ -14,7 +14,8 @@ Production: `npm run build && npm start`. Render uchun runtime: Node; build comm
 ## Boshqaruv
 
 - `←`, `→`, `Space`: sahnalar; mobil qurilmada chap/o‘ngga swipe.
-- `F`: to‘liq ekran; `N`: ma’ruzachi eslatmalari; `L`: lazer; `P`: Performance Mode.
+- `F`: to‘liq ekran (brauzer ruxsat bermasa ham sahifa ichidagi taqdimot rejimi ishlaydi); `N`: ma’ruzachi eslatmalari; `L`: lazer; `P`: Performance Mode.
+- Har bir sahifada ichki bo‘limlar; 6 ta mini-test va yakunda 15 savolli Knowledge Challenge.
 - Yuqoridagi ovoz tugmasi fon tovushi va UI signallarini faqat foydalanuvchi bosgandan so‘ng yoqadi.
 - PDF tugmasi barcha sahnalar uchun brauzerning print/PDF oynasini ochadi.
 - Internet bo‘lmasa ham birinchi muvaffaqiyatli yuklashdan keyin PWA keshidagi sahnalar ishlaydi.
@@ -31,4 +32,4 @@ Manbalar: [Budjet kodeksi](https://lex.uz/uz/acts/-2304138), [Soliq kodeksi](htt
 
 ## Rasmli assetlar
 
-`public/assets/scene-01.webp` dan `scene-33.webp` gacha alohida optimallashtirilgan rasm qatlamlari; `coins.webp` va `rings.webp` mustaqil bezak qatlamlari. Ular taqdimot uchun maxsus yaratilgan **illustrativ** sahnalar; tarixiy hujjat yoki fotojurnalistik dalil sifatida ishlatilmaydi. Kartochkalar, grafiklar, matn va sonlar HTML/SVG qatlamlari sifatida tahrirlanadi, shuning uchun proyektorda o‘qilishi va interaktivligi saqlanadi.
+`public/assets/scene-01.webp` dan `scene-08.webp` gacha har bir sahifaga alohida optimallashtirilgan rasm; `coins.webp` va `rings.webp` mustaqil bezak qatlamlari. Ular taqdimot uchun maxsus yaratilgan **illustrativ** sahnalar; tarixiy hujjat yoki fotojurnalistik dalil sifatida ishlatilmaydi. Kartochkalar, grafiklar, matn va sonlar HTML/SVG qatlamlari sifatida tahrirlanadi, shuning uchun proyektorda o‘qilishi va interaktivligi saqlanadi.
