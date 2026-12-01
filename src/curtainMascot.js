@@ -142,7 +142,7 @@ export function createCurtainMascot(canvas) {
   function segment(piece, start, end, radius) {
     vector.subVectors(end, start);
     piece.position.copy(start).addScaledVector(vector, .5);
-    piece.quaternion.setFromUnitVectors(up, vector.clone().normalize());
+    if (vector.lengthSq() > .000001) piece.quaternion.setFromUnitVectors(up, vector.clone().normalize());
     piece.scale.set(radius * 2, vector.length() / 2 + radius * .6, radius * 2);
   }
   const limbs = [-1, 1].map(side => ({
@@ -176,58 +176,70 @@ export function createCurtainMascot(canvas) {
       renderer.setSize(width, height, false);
     }
 
-    const { travel, phase, seconds, effort } = frame;
+    const { travel, phase, turn, seconds, effort } = frame;
     const edge = (1 - travel) * viewWidth / 2;
-    const walk = seconds * 23;
-    const offset = Math.min(.52, viewWidth * .115);
-    girl.position.set(edge - offset, -2.24, .65);
-    girl.rotation.y = phase === 'opening' ? .33 : .45;
-    floor.position.set(girl.position.x, -2.27, .2);
-    position.y = .035 * Math.abs(Math.sin(walk));
-    torso.rotation.z = effort * .13 * (phase === 'opening' ? 1 : -1);
-    head.rotation.y = Math.sin(seconds * 6) * .13;
+    const walk = (phase === 'closing' ? travel : phase === 'opening' ? 2 - travel : 1 + turn*.28) * 28;
+    const offset = Math.min(.64, viewWidth * .145);
+    const walkDirection = phase === 'opening' ? 1 : -1;
+    const effortLean = (1 - turn) * .34 - turn * .20;
+    girl.position.set(edge + (turn * 2 - 1) * offset, -2.29, .65);
+    girl.rotation.y = -.55 + turn*.19;
+    floor.position.set(girl.position.x, -2.30, .2);
+    position.y = .034 * Math.abs(Math.sin(walk));
+    torso.rotation.z = effort * effortLean;
+    head.rotation.y = -.07 + Math.sin(seconds * 6) * .09;
     head.rotation.z = Math.sin(walk) * .065;
     for (const { bun, side } of buns) bun.rotation.z = side * (.04 + Math.sin(walk - .6) * .08);
     for (const { eye, iris, brow, side } of eyes) {
       eye.scale.y = 1 - .93 * Math.pow(Math.max(0, Math.cos((seconds - .13) * 12)), 48);
-      iris.position.x = phase === 'opening' ? .023 : .009;
+      iris.position.x = -.014 - .007 * turn;
       brow.rotation.z = side * (.13 - effort * .36);
       brow.position.y = .356 + .024 * (1 - effort);
     }
     smile.scale.set(1.13 - effort*.34, .79 + (1-effort)*.32, 1);
-    const gripX = .34 + Math.sin(seconds * 14) * .052;
-    const gripY = .72 - effort * .17;
+    const gripX = -.245 - .126 * turn + Math.sin(walk) * .032;
+    const gripY = .79 - effort * .08 - turn*.095;
+    const gripZ = .265 + .058 * turn;
     for (const limb of limbs) {
       const side = limb.side;
-      const step = Math.sin(walk + (side === 1 ? Math.PI : 0)) * .145;
-      const foot = point(side * .115 + step, .075 + Math.max(0, step) * .52, side * .067);
+      const stepPhase = walk + (side === 1 ? Math.PI : 0);
+      const step = walkDirection * Math.cos(stepPhase) * .162;
+      const lift = Math.max(0, Math.sin(stepPhase)) * .073;
+      const foot = point(side * .107 + step, .071 + lift, side * .061);
       const hip = point(side * .103, .38 + position.y, 0);
-      const knee = point((foot.x + hip.x) / 2 + .037 * effort, .23 + foot.y * .28, .065);
+      const knee = point((foot.x + hip.x) / 2 - .047 * effort, .23 + lift * .32, .066);
       segment(limb.thigh, hip, knee, .075);
       segment(limb.shin, knee, foot, .066);
       limb.shoe.position.copy(foot).z += .09;
+      limb.shoe.rotation.z = -lift * 1.6 * walkDirection;
       limb.sole.position.copy(limb.shoe.position).y -= .046;
       limb.toe.position.copy(limb.shoe.position).add(point(0, .012, .102));
-      const shoulder = point(side * .20, .72 + position.y, .014);
-      const hand = point(gripX - .045 * side, gripY + side * .077, .35 + .028 * side);
-      const elbow = point((shoulder.x + hand.x) / 2, (shoulder.y + hand.y) / 2 - .081, .22 + side * .046);
-      segment(limb.sleeve, shoulder, elbow, .065);
-      segment(limb.forearm, elbow, hand, .045);
+      const shoulder = point(side * .20, .72 + position.y, .014).applyEuler(torso.rotation).add(position);
+      const hand = point(gripX + side*.020, gripY + side*.058, gripZ - side*.017);
+      const elbow = point((shoulder.x + hand.x) / 2, Math.min(shoulder.y, hand.y) - .11, .175 + side*.04);
+      segment(limb.sleeve, shoulder, elbow, .070);
+      segment(limb.forearm, elbow, hand, .046);
       limb.hand.position.copy(hand);
-      limb.thumb.position.copy(hand).add(point(-.047, .033, .036));
-      segment(limb.cuff, elbow.clone().lerp(hand,.70), elbow.clone().lerp(hand,.84), .051);
+      limb.thumb.position.copy(hand).add(point(-.031, .033, .036));
+      segment(limb.cuff, elbow.clone().lerp(hand,.70), elbow.clone().lerp(hand,.84), .052);
     }
     girl.updateMatrixWorld();
-    const grip = girl.localToWorld(point(gripX, gripY, .35));
-    const trackX = edge + .05;
-    const anchor = point(trackX, 2.43, grip.z - .12);
-    const looseEnd = point(grip.x + .15 * Math.sin(seconds * 9), grip.y - .24, grip.z);
+    const grip = girl.localToWorld(point(gripX, gripY, gripZ));
+    const shoulderRope = girl.localToWorld(point(.127,.842,.03).applyEuler(torso.rotation).add(position));
+    const anchor = point(edge + .04, 2.43, grip.z - .15);
+    const looseEnd = point(grip.x -.12 + .047*Math.sin(walk), grip.y -.26, grip.z + .02);
+    const upperLength = .61;
+    const gripStart = .83;
     function ropePoint(t) {
-      if (t < .84) {
-        const u = t / .84;
-        return anchor.clone().lerp(grip, u).add(point(Math.sin(u * Math.PI) * .13 * (1 - effort), 0, 0));
+      if (t < upperLength) {
+        const u = t / upperLength;
+        const guidingPoint = shoulderRope.clone().lerp(grip, turn);
+        return anchor.clone().lerp(guidingPoint, u).add(point(Math.sin(u * Math.PI) * .073 * (1 - effort), 0, 0));
       }
-      return grip.clone().lerp(looseEnd, (t - .84) / .16);
+      if (t < gripStart) {
+        return shoulderRope.clone().lerp(grip, turn).lerp(grip, (t-upperLength)/(gripStart-upperLength));
+      }
+      return grip.clone().lerp(looseEnd, (t - gripStart) / (1 - gripStart));
     }
     rope.forEach((piece, i) => segment(piece, ropePoint(i / rope.length), ropePoint((i + 1) / rope.length), .018));
     renderer.render(scene, camera);

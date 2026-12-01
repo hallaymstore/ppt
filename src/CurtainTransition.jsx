@@ -67,9 +67,9 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
 
   useLayoutEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const close = reduced ? 135 : performance ? 400 : 750;
-    const hold = reduced ? 95 : performance ? 160 : 230;
-    const open = reduced ? 135 : performance ? 430 : 820;
+    const close = reduced ? 135 : performance ? 650 : 1290;
+    const hold = reduced ? 95 : performance ? 240 : 390;
+    const open = reduced ? 135 : performance ? 590 : 1070;
     let mascot;
     if (!reduced) {
       try {
@@ -89,14 +89,17 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
       const opening = elapsed >= close + hold;
       const phase = closing ? 'closing' : opening ? 'opening' : 'closed';
       const progress = closing ? clamp(elapsed / close) : clamp((elapsed - close - hold) / open);
-      const travel = closing ? smooth(progress) : opening ? 1 - smooth(progress) : 1;
+      const pull = smooth(progress);
+      const stridePulse = Math.sin(pull * Math.PI * 4) * .025;
+      const travel = closing ? pull - stridePulse : opening ? 1 - pull + stridePulse : 1;
+      const turn = phase === 'closed' ? smooth(clamp((elapsed - close) / hold)) : opening ? 1 : 0;
       const curl = phase === 'closed' || reduced ? 0 : Math.pow(Math.sin(progress * Math.PI), 1.25);
       const seconds = elapsed / 1000;
       host.current.dataset.phase = phase;
       host.current.style.setProperty('--curtain-seal', phase === 'closed' ? '1' : '0');
       const { clientWidth: width, clientHeight: height } = host.current;
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
-      mascot?.draw(host.current, { travel, phase, seconds, effort: .35 + curl * .65 });
+      mascot?.draw(host.current, { travel, phase, turn, seconds, effort: .24 + curl * .76 });
       if (!covered && !closing) {
         covered = true;
         callbacks.current.onCovered();
