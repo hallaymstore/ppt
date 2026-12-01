@@ -1,6 +1,6 @@
 import {
   AmbientLight, BoxGeometry, CapsuleGeometry, Color, DirectionalLight, Group,
-  Mesh, MeshStandardMaterial, OrthographicCamera, Scene, SphereGeometry, TorusGeometry,
+  Mesh, MeshStandardMaterial, OrthographicCamera, Scene, SphereGeometry,
   Vector3, WebGLRenderer,
 } from 'three';
 
@@ -25,7 +25,6 @@ export function createCurtainMascot(canvas) {
   const sphere = new SphereGeometry(1, 22, 16);
   const capsule = new CapsuleGeometry(.5, 1, 6, 12);
   const box = new BoxGeometry(1, 1, 1);
-  const ring = new TorusGeometry(1, .13, 8, 32);
   function mesh(parent, color, shape = sphere) {
     if (!materials.has(color)) materials.set(color, new MeshStandardMaterial({ color: new Color(color), roughness: color === gold ? .28 : color === '#fff' ? .22 : .53, metalness: color === gold ? .36 : 0 }));
     const piece = new Mesh(shape, materials.get(color));
@@ -38,76 +37,89 @@ export function createCurtainMascot(canvas) {
     piece.scale.set(width, height, depth);
     return piece;
   }
-  const skin = '#ee9e72', hair = '#352023', teal = '#007c81', dark = '#372455';
-  const boy = new Group();
-  scene.add(boy);
+  const skin = '#f3ad8e', hair = '#251923', jacket = '#df5295', denim = '#3c62a6';
+  const girl = new Group();
+  scene.add(girl);
   const torso = new Group();
-  boy.add(torso);
-  oval(torso, teal, 0, .56, 0, .25, .31, .17);
-  oval(torso, gold, 0, .44, .14, .23, .055, .052);
-  oval(torso, '#fff1cb', 0, .74, .133, .14, .09, .058);
-  oval(torso, '#713cb1', 0, .72, .18, .105, .056, .04);
-  for (const y of [.51, .60]) oval(torso, gold, 0, y, .177, .024, .024, .018);
-  oval(torso, '#6540a1', 0, .378, .012, .249, .099, .161);
-  oval(torso, '#ffce62', 0, .418, .181, .076, .06, .032);
-  oval(torso, '#11bfa1', 0, .421, .210, .044, .036, .023);
+  girl.add(torso);
+  oval(torso, jacket, 0, .55, 0, .245, .292, .169);
+  oval(torso, '#fff0e7', 0, .65, .144, .106, .13, .055);
+  oval(torso, '#cf3f88', 0, .4, .003, .252, .101, .164);
+  oval(torso, '#f481b2', 0, .443, .095, .236, .047, .095);
   for (const side of [-1, 1]) {
-    for (const [x, y, z, size] of [[.141,.65,.145,.024],[.167,.60,.132,.029],[.187,.548,.12,.022]]) {
-      const thread = mesh(torso, gold, box);
-      thread.position.set(side*x,y,z);
-      thread.scale.set(size,size,.012);
-      thread.rotation.z = Math.PI/4;
-    }
-    oval(torso, '#12a99b', side*.178, .698, .026, .11, .073, .147);
-    oval(torso, gold, side*.207, .716, .035, .08, .023, .137);
+    const lapel = oval(torso, '#ff9dc1', side*.109, .689, .157, .064, .113, .033);
+    lapel.rotation.z = side*.28;
+    oval(torso, '#fe98bb', side*.18, .705, .047, .105, .078, .112);
+    const pocket = oval(torso, '#f273ac', side*.139, .51, .147, .064, .051, .018);
+    pocket.rotation.z = side*.20;
   }
+  for (const y of [.505, .575]) oval(torso, gold, 0, y, .17, .021, .023, .015);
+  for (let i = 0; i < 5; i++) {
+    const angle = i*Math.PI*2/5;
+    const petal = oval(torso, '#fff1d3', .145 + Math.cos(angle)*.025, .59 + Math.sin(angle)*.025, .165, .018,.018,.013);
+    petal.rotation.z = angle;
+  }
+  oval(torso, gold, .145, .59, .18, .018, .018, .012);
 
   const head = new Group();
-  head.position.set(0, .82, 0);
+  head.position.set(0, .83, 0);
+  head.scale.setScalar(1.12);
   torso.add(head);
-  oval(head, skin, 0, .22, 0, .325, .318, .28);
-  oval(head, hair, 0, .36, -.055, .329, .252, .268);
+  oval(head, hair, 0, .274, -.077, .337, .339, .28);
+  oval(head, skin, 0, .206, .026, .309, .298, .265);
+  const buns = [];
   for (const side of [-1, 1]) {
-    oval(head, skin, .315 * side, .20, 0, .062, .086, .056);
-    oval(head, '#ef947e', .32 * side, .20, .039, .031, .046, .018);
-    oval(head, '#eb8b78', .207 * side, .153, .217, .065, .038, .022);
+    oval(head, skin, .302 * side, .196, .014, .055, .075, .058);
+    oval(head, '#ea8b86', .31 * side, .195, .052, .027, .043, .015);
+    oval(head, '#f9c669', .312 * side, .143, .071, .022, .023, .016);
+    oval(head, '#f88697', .204 * side, .145, .224, .068, .045, .026);
+    oval(head, skin, .17 * side, .139, .224, .067, .049, .035);
+    const sideLock = oval(head, hair, .276*side, .32, .11, .063,.196,.116);
+    sideLock.rotation.z = -.21*side;
+    const bun = new Group();
+    bun.position.set(.265 * side, .475, -.074);
+    head.add(bun);
+    buns.push({ bun, side });
+    oval(bun, hair, .049*side,.071,0,.151,.145,.133);
+    oval(bun, '#3c2632', .056*side,.098,.061,.121,.107,.085);
+    for (const shift of [-.05, 0, .05]) {
+      const strand = oval(bun, '#4d3040', .071*side + shift,.105,.119,.028,.068,.011);
+      strand.rotation.z = side*.6 + shift*4;
+    }
+    const knot = oval(bun, gold, -.008*side,.016,.117,.052,.043,.03);
+    knot.rotation.z = side*.31;
+    for (const wing of [-1, 1]) {
+      const ribbon = oval(bun, '#ff75a9', wing*.058-.008*side,.026,.107,.069,.037,.022);
+      ribbon.rotation.z = wing*.43;
+      const tail = oval(bun, '#ef4f9b', wing*.035-.008*side,-.045,.105,.022,.061,.013);
+      tail.rotation.z = wing*.42;
+    }
+    oval(bun, '#ffda8c', -.008*side,.023,.143,.025,.026,.014);
   }
-  for (const [x, y, tilt] of [[-.19,.415,.45],[-.095,.46,.5],[.025,.49,.6],[.16,.445,.42]]) {
-    const tuft = oval(head, hair, x, y, .176, .125, .105, .111);
-    tuft.rotation.z = tilt;
-    const highlight = oval(head, '#643a2c', x - .008, y + .035, .219, .092, .046, .059);
-    highlight.rotation.z = tilt;
-  }
-  const hat = oval(head, '#5e2f8f', .03, .558, -.035, .273, .105, .215);
-  hat.rotation.z = -.16;
-  const trim = mesh(head, gold, ring);
-  trim.position.set(.03, .563, -.035);
-  trim.rotation.set(Math.PI / 2, 0, -.16);
-  trim.scale.set(.26, .21, .13);
-  for (const side of [-1, 1]) {
-    oval(head, '#8952be', .03 + side*.119, .616 - side*.016, .01, .084, .031, .10);
-  }
-  const pin = mesh(head, gold, box);
-  pin.position.set(.085,.597,.172);
-  pin.scale.set(.076,.076,.024);
-  pin.rotation.z = Math.PI/4;
-  oval(head, '#18c6b2', .085, .598, .194, .037, .039, .013);
-  for (const x of [-.13, 0, .13]) {
-    const stitch = mesh(head, gold, box);
-    stitch.position.set(x + .03, .575 - x * .16, .157);
-    stitch.scale.set(.041, .041, .022);
-    stitch.rotation.z = Math.PI / 4;
+  for (const [x,y,z,w,h,d,tilt] of [
+    [-.125,.456,.158,.178,.106,.113,.47],
+    [-.044,.488,.15,.19,.093,.113,.35],
+    [.083,.502,.132,.171,.089,.12,.16],
+    [.214,.438,.12,.105,.106,.11,-.38],
+  ]) {
+    oval(head, hair, x,y,z,w,h,d).rotation.z = tilt;
+    oval(head, '#49303a', x+.008,y+.040,z+.073,w*.79,h*.28,d*.30).rotation.z = tilt;
   }
   const eyes = [-1, 1].map(side => {
     const eye = new Group();
-    eye.position.set(side * .119, .248, .24);
+    eye.position.set(side * .117, .241, .246);
     head.add(eye);
-    oval(eye, '#fff9e7', 0, 0, 0, .076, .086, .038);
+    oval(eye, '#673438', 0, .011, 0, .089, .095, .039);
+    oval(eye, '#fff8ec', 0, -.003, .011, .085, .087, .037);
+    for (let i = 0; i < 3; i++) {
+      const lash = oval(eye, hair, side*(.047+i*.015), .070-i*.014, .024, .012, .023, .009);
+      lash.rotation.z = -side*(.29+i*.23);
+    }
     const iris = new Group();
     iris.position.set(.014, -.006, .032);
     eye.add(iris);
-    oval(iris, '#6d4125', 0, 0, 0, .046, .057, .022);
-    oval(iris, '#ffb352', .002, -.015, .021, .027, .036, .009);
+    oval(iris, '#207b84', 0, 0, 0, .052, .063, .022);
+    oval(iris, '#5ec8bd', .002, -.015, .021, .036, .04, .009);
     oval(iris, '#27162e', .002, .001, .029, .025, .038, .012);
     oval(iris, '#fff', .013, .022, .046, .016, .017, .008);
     oval(iris, '#fff3cb', -.014, -.018, .040, .007, .008, .005);
@@ -135,14 +147,14 @@ export function createCurtainMascot(canvas) {
   }
   const limbs = [-1, 1].map(side => ({
     side,
-    thigh: mesh(boy, dark, capsule), shin: mesh(boy, dark, capsule),
-    shoe: oval(boy, '#8347ac', 0, 0, 0, .114, .068, .155),
-    toe: oval(boy, '#bb72c6', 0, 0, 0, .089, .039, .053),
-    sole: oval(boy, gold, 0, 0, 0, .105, .022, .152),
-    sleeve: mesh(boy, teal, capsule), forearm: mesh(boy, skin, capsule),
-    hand: oval(boy, skin, 0, 0, 0, .066, .073, .06),
-    thumb: oval(boy, skin, 0, 0, 0, .031, .041, .035),
-    cuff: mesh(boy, gold, capsule),
+    thigh: mesh(girl, denim, capsule), shin: mesh(girl, denim, capsule),
+    shoe: oval(girl, '#e85491', 0, 0, 0, .114, .068, .155),
+    toe: oval(girl, '#ffb5ca', 0, 0, 0, .089, .039, .053),
+    sole: oval(girl, '#fff0e3', 0, 0, 0, .105, .022, .152),
+    sleeve: mesh(girl, jacket, capsule), forearm: mesh(girl, skin, capsule),
+    hand: oval(girl, skin, 0, 0, 0, .066, .073, .06),
+    thumb: oval(girl, skin, 0, 0, 0, .031, .041, .035),
+    cuff: mesh(girl, gold, capsule),
   }));
   const rope = Array.from({ length: 13 }, () => mesh(scene, gold, capsule));
   const floor = oval(scene, '#39114d', 0, 0, -.05, .31, .036, .11);
@@ -168,13 +180,14 @@ export function createCurtainMascot(canvas) {
     const edge = (1 - travel) * viewWidth / 2;
     const walk = seconds * 23;
     const offset = Math.min(.52, viewWidth * .115);
-    boy.position.set(edge - offset, -2.24, .65);
-    boy.rotation.y = phase === 'opening' ? .33 : .45;
-    floor.position.set(boy.position.x, -2.27, .2);
+    girl.position.set(edge - offset, -2.24, .65);
+    girl.rotation.y = phase === 'opening' ? .33 : .45;
+    floor.position.set(girl.position.x, -2.27, .2);
     position.y = .035 * Math.abs(Math.sin(walk));
     torso.rotation.z = effort * .13 * (phase === 'opening' ? 1 : -1);
     head.rotation.y = Math.sin(seconds * 6) * .13;
     head.rotation.z = Math.sin(walk) * .065;
+    for (const { bun, side } of buns) bun.rotation.z = side * (.04 + Math.sin(walk - .6) * .08);
     for (const { eye, iris, brow, side } of eyes) {
       eye.scale.y = 1 - .93 * Math.pow(Math.max(0, Math.cos((seconds - .13) * 12)), 48);
       iris.position.x = phase === 'opening' ? .023 : .009;
@@ -204,8 +217,8 @@ export function createCurtainMascot(canvas) {
       limb.thumb.position.copy(hand).add(point(-.047, .033, .036));
       segment(limb.cuff, elbow.clone().lerp(hand,.70), elbow.clone().lerp(hand,.84), .051);
     }
-    boy.updateMatrixWorld();
-    const grip = boy.localToWorld(point(gripX, gripY, .35));
+    girl.updateMatrixWorld();
+    const grip = girl.localToWorld(point(gripX, gripY, .35));
     const trackX = edge + .05;
     const anchor = point(trackX, 2.43, grip.z - .12);
     const looseEnd = point(grip.x + .15 * Math.sin(seconds * 9), grip.y - .24, grip.z);
@@ -224,7 +237,7 @@ export function createCurtainMascot(canvas) {
     draw,
     dispose() {
       for (const material of materials.values()) material.dispose();
-      for (const geometry of [sphere, capsule, box, ring]) geometry.dispose();
+      for (const geometry of [sphere, capsule, box]) geometry.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
