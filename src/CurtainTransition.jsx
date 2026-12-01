@@ -112,7 +112,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
       if (!reduced && ropeCanvas.current) {
         const motion = {travel,phase,turn,seconds,effort:.24+curl*.76};
-        paintCurtainRope(ropeCanvas.current,puller.current,width,height,motion,performance);
+        paintCurtainRope(ropeCanvas.current,puller.current,width,height,motion,performance,character);
       }
       if (!covered && !closing) {
         covered = true;

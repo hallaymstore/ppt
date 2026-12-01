@@ -112,8 +112,7 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
   const walking = returning ? time < 1.65 || (time >= 3.65 && time < 5.4)
     : route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
   const onStairs = returning ? time >= 1.65 && time < 3.65 : route >= 3 && route < 4.88;
-  const clip = onStairs ? (returning ? 'Descend' : 'Climb') : walking ? 'Walk'
-    : speaking ? 'Talk' : returning || route < .28 ? 'Sit' : route < .95 ? 'Rise' : 'Idle';
+
   const step = Math.floor(time * (onStairs ? 8 : 10)) % 4;
   let atlas = 'acting';
   let pose = returning ? time < 5.65 ? 1 : 0 : route < .28 ? 0 : 1;
@@ -125,6 +124,16 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
     const voice = narration.current;
     pose = route < 5.65 ? 7 : speaking ? mouthForTime(voice && !voice.paused ? voice.currentTime : time - 5.65) : 5;
   }
+  const voice = narration.current;
+  const mouth = speaking ? mouthForTime(voice && !voice.paused ? voice.currentTime : time - 5.65) : 0;
+  let actorClip = 'Idle';
+  if (onStairs) actorClip = (returning ? 'Descend' : 'Climb') + (step % 2);
+  else if (walking) actorClip = 'Walk' + step;
+  else if (returning) actorClip = time >= 5.65 ? 'Sit' : 'Rise';
+  else if (route < .28) actorClip = 'Sit';
+  else if (route < .95) actorClip = 'Rise';
+  else if (speaking && mouth > 0) actorClip = 'Talk';
+
   const stride = walking || onStairs ? Math.sin(time * 16) : 0;
   const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
   const shot = audience ? 'zal' : transitioning ? 'parda' : onStairs ? 'zina' : walking ? 'kuzatuv' : (returning || route < .95) ? 'stol' : 'sahna';
@@ -150,7 +159,7 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
       {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
       {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" style={{
         left:x+'%',top:y+'%','--step':(stride*2)+'px','--lean':(stride*1.5)+'deg',
-      }}><RivePresenter character={theme.character} clip={theme.character==='Laylo'?atlas+'-'+pose:clip}
+      }}><RivePresenter character={theme.character} clip={theme.character==='Laylo'?atlas+'-'+pose:actorClip}
         paused={paused} facing={theme.character!=='Laylo'&&returning&&walking?-1:1}/></div>}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: theme.venue === 'garden' ? 6 : theme.venue === 'academy' ? 8 : 9 }, (_, i) => <i key={i} style={{

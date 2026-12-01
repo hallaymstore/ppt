@@ -8,7 +8,7 @@ export function warmPresenter(character) {
     api.RuntimeLoader.setWasmUrl(wasmUrl);
     return api;
   }).catch(error => { runtime = undefined; throw error; });
-  const path = character === 'Laylo' ? '/assets/studio-laylo.riv' : '/assets/studio-presenters-v2.riv';
+  const path = '/assets/studio-' + character.toLowerCase() + '.riv';
   if (!files.has(path)) files.set(path, fetch(path).then(response => {
     if (!response.ok) throw new Error('Rive personaji yuklanmadi');
     return response.arrayBuffer();
