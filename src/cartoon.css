@@ -54,3 +54,5 @@
 .deck-editor button { padding:.5em .65em;border:1px solid #b58755;background:#32184d;color:#fff5e5;border-radius:6px;cursor:pointer; }
 .deck-editor button[aria-pressed=true],.deck-editor .deck-editor-play { color:#240b32;background:#e8bc6e; }
 .deck-editor button:disabled { opacity:.5; }
+.brand > div { min-width:0; }
+.brand b { display:block; overflow:hidden; text-overflow:ellipsis; max-width:min(32vw,420px); white-space:nowrap; }
