@@ -85,3 +85,28 @@
  .stage--custom-hub .slide-intro h2{font-size:clamp(25px,8vw,48px);}
  .custom-facts{grid-template-columns:1fr;}
 }
+
+.cartoon-actor { background-image:var(--atlas); }
+.cartoon-projection {
+  position:absolute; left:46%; right:15%; top:22%; height:21%;
+  display:grid; place-items:center; text-align:center;
+  color:#ffeac4; font-size:clamp(10px,2.55vw,46px);
+  line-height:1.14; text-wrap:balance; text-shadow:0 2px 12px #2f073c;
+  padding:1%; overflow:hidden;
+}
+.cartoon-proscenium {
+  position:absolute; z-index:2; left:27%; right:4.5%; top:10.5%; bottom:38.7%;
+  overflow:hidden; border-radius:12% 12% 0 0 / 15% 15% 0 0;
+}
+.cartoon-proscenium .curtain-medallion { display:none; }
+.cartoon-proscenium .curtain-show { z-index:1; }
+.cartoon-hanging-rope {
+  position:absolute; z-index:1; right:8.3%; top:11%; height:44%; width:3px;
+  background:linear-gradient(90deg,#7f4a24,#ffe4a4 55%,#ad6f39);
+  box-shadow:0 1px 4px #150b16; border-radius:2px;
+}
+.cartoon-hanging-rope::after {
+  content:""; position:absolute; width:10px; height:16px; border-radius:40% 40% 25% 25%;
+  background:linear-gradient(90deg,#7b4720,#ffdd86 48%,#ca8d38);
+  bottom:0; left:50%; transform:translateX(-50%);
+}

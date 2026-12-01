@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import './cartoon.css';
+import { mouthForTime } from './cartoonSpeech';
+
+const poseAtlases = ['cartoon-acting', 'cartoon-steps', 'cartoon-face'];
+for (const name of poseAtlases) {
+  const image = new Image();
+  image.src = '/assets/' + name + '.webp';
+}
 
 const spokenLine = 'Tushunarli bo‘ldimi? Unda keyingi sahifani birga ko‘raylik!';
 const reactions = ['Qanday fikrdasiz?', 'Bu qismi tushunarlimi?', 'Birgalikda eslab qolamiz!'];
@@ -26,13 +33,13 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
   </div>;
 }
 
-export default function CartoonShow({ mode, variation, sound, paused, onComplete, onSkip }) {
+export default function CartoonShow({ mode, variation, sound, paused, slide, transitioning, onComplete, onSkip, children }) {
   const [time, setTime] = useState(0);
   const played = useRef(false);
   const narration = useRef(null);
-  const duration = mode === 'entrance' ? 10.3 : mode === 'return' ? 5.3 : 3.8;
+  const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 6.6 : 3.8;
   useEffect(() => {
-    if (paused) return;
+    if (paused || transitioning) return;
     let last = performance.now();
     const timer = setInterval(() => {
       const now = performance.now();
@@ -41,20 +48,20 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
       if (!document.hidden) setTime(t => Math.min(duration, t + delta));
     }, 56);
     return () => clearInterval(timer);
-  }, [duration, paused]);
+  }, [duration, paused, transitioning]);
   useEffect(() => {
-    if (time >= duration && !played.current) {
+    if (mode !== 'switch' && time >= duration && !played.current) {
       played.current = true;
       onComplete();
     }
-  }, [duration, time, onComplete]);
+  }, [duration, mode, time, onComplete]);
 
-  const speaking = mode === 'entrance' && time >= 6.1;
+  const speaking = mode === 'entrance' && time >= 5.65 && time < 9.6 && !transitioning;
   useEffect(() => {
     if (!speaking || !sound || paused) return;
     const voice = narration.current;
     if (!voice) return;
-    voice.currentTime = Math.max(0, time - 6.1);
+    voice.currentTime = Math.max(0, time - 5.65);
     voice.play().catch(() => {});
     return () => voice.pause();
     // Play the dialogue once per cue, and resume at the current frame after a pause.
@@ -63,36 +70,54 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
   const outbound = mode === 'entrance';
   const returning = mode === 'return';
   const audience = mode === 'audience';
-  const route = outbound ? time : returning ? Math.max(0, 6.2 - time * 1.28) : 0;
-  const crossing = between(route, .95, 2.85);
-  const climbing = between(route, 2.85, 4.65);
-  const onStage = between(route, 4.65, 5.7);
-  const fetchRope = outbound ? between(time, 9.25, 10.3) : 0;
-  const x = 14 + 17 * crossing + 15 * climbing + 16 * onStage + 22 * fetchRope;
-  const y = 77 - 15 * climbing - 1 * onStage;
+  const route = outbound ? time : returning ? Math.max(0, 11.2 - time * 1.86) : 0;
+  const crossing = between(route, .95, 3.0);
+  const climbing = Math.max(0, Math.min(1, (route - 3.0) / 1.88));
+  const stairContact = (Math.floor(climbing * 5) + smooth((climbing * 5) % 1)) / 5;
+  const onStage = between(route, 4.88, 5.5);
+  const fetchRope = between(route, 9.6, 11.2);
+  const x = 14 + 17 * crossing + 15 * climbing + 16 * onStage + 27 * fetchRope;
+  const y = 77 - 15 * stairContact - onStage;
   const watch = audience ? Math.sin(Math.PI * time / duration) : 0;
-  const closeup = outbound ? between(time, 5.15, 6.1) * (1 - fetchRope) : 0;
-  const following = outbound ? between(time, 1.25, 3.2) * (1 - between(time, 4.8, 6.1)) : 0;
-  const positionX = audience ? (variation % 2 ? -1 : 1) * 8 * watch : mix(16, -4, crossing) - 3 * following;
-  const lineActing = [[5,5,6,5,7,5], [5,7,5,5,6,5], [7,5,6,5,5,7]];
-  const frame = route < .28 ? 0 : route < .95 ? 1 : route < 2.85 ? 2 : route < 4.65 ? 3 :
-    returning ? 7 : time < 6.1 ? 4 : time > 9.25 ? 7 :
-    lineActing[variation % 3][Math.floor((time - 6.1) * 5) % 6];
-  const stride = route >= .95 && route < 4.65 ? Math.sin(time * 24) : 0;
+  const closeup = outbound ? between(time, 4.95, 5.65) * (1 - fetchRope) : 0;
+  const following = outbound ? between(time, 1.25, 3.2) * (1 - between(time, 4.9, 5.65)) : 0;
+  const positionX = audience ? (variation % 2 ? -1 : 1) * 8 * watch : mix(14, -4, crossing) - 3 * following;
+  const walking = route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
+  const onStairs = route >= 3 && route < 4.88;
+  const speakingTime = sound && narration.current && !narration.current.paused
+    ? narration.current.currentTime : time - 5.65;
+  const step = Math.floor(time * (onStairs ? 9 : 11)) % 4;
+  let atlas = 'cartoon-acting';
+  let frame = route < .28 ? 0 : 1;
+  if (walking || onStairs) {
+    atlas = 'cartoon-steps';
+    frame = (onStairs ? 4 : 0) + step;
+  } else if (route >= 4.88) {
+    atlas = 'cartoon-face';
+    frame = route < 5.65 ? 7 : speaking ? mouthForTime(speakingTime) : 5;
+  }
+  const stride = walking || onStairs ? Math.sin(time * 16) : 0;
   const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
-  const shot = audience ? 'zal' : route < .95 ? 'stol' : route < 2.85 ? 'kuzatuv' : route < 4.65 ? 'zina' : 'sahna';
+  const shot = audience ? 'zal' : transitioning ? 'parda' : route < .95 ? 'stol' : route < 3 ? 'kuzatuv' : onStairs ? 'zina' : 'sahna';
+  const lockedCamera = transitioning || mode === 'switch';
 
   return <div className={'cartoon-show cartoon-' + mode} data-shot={shot}>
     <div className="cartoon-camera" style={{
-      '--camera-x': positionX + '%', '--camera-y': (2 * following + 2 * closeup - 8 * watch) + '%',
-      '--camera-scale': 1.18 + .33 * closeup + .18 * watch + .09 * following,
-      '--camera-angle': ((variation % 2 ? 1 : -1) * 9 * following) + 'deg',
+      '--camera-x': (lockedCamera ? 0 : positionX) + '%',
+      '--camera-y': (lockedCamera ? 0 : 2 * following + 2 * closeup - 8 * watch) + '%',
+      '--camera-scale': lockedCamera ? 1 : 1.12 + .33 * closeup + .18 * watch + .09 * following,
+      '--camera-angle': (lockedCamera ? 0 : (variation % 2 ? 1 : -1) * 9 * following) + 'deg',
       '--focus-x': x + '%', '--focus-y': (y - 10) + '%',
     }}>
       <div className="cartoon-set" />
-      {!audience && <div className="cartoon-actor" aria-hidden="true" style={{
+      <div className="cartoon-projection" aria-hidden="true">
+        <strong>{slide?.title}</strong>
+      </div>
+      {transitioning ? <div className="cartoon-proscenium">{children}</div> : <div className="cartoon-hanging-rope" aria-hidden="true"/>}
+      {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" data-pose={atlas+'-'+frame} style={{
+        '--atlas': 'url("/assets/'+atlas+'.webp")',
         left: x + '%', top: y + '%', '--frame-x': (frame % 4 * 100 / 3) + '%', '--frame-y': (frame > 3 ? 100 : 0) + '%',
-        '--step': (stride * 3) + 'px', '--lean': (stride * 3) + 'deg', '--facing': returning && route >= .95 && route < 4.65 ? -1 : 1,
+        '--step': (stride * 3) + 'px', '--lean': (stride * 3) + 'deg', '--facing': returning && (walking || onStairs) ? -1 : 1,
       }} />}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: 9 }, (_, i) => <i key={i} style={{
@@ -103,6 +128,6 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
     </div>
     {mode === 'entrance' && <audio ref={narration} src="/assets/cartoon-girl-voice.mp3" preload="auto"/>}
     {subtitle && <p className="cartoon-caption" aria-live="polite">{subtitle}</p>}
-    <button className="cartoon-skip" type="button" onClick={onSkip}>Kadrni o‘tkazish</button>
+    {!transitioning&&<button className="cartoon-skip" type="button" onClick={onSkip}>Kadrni o‘tkazish</button>}
   </div>;
 }
