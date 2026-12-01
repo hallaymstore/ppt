@@ -4,13 +4,15 @@ import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowLeft, ArrowRight, AudioLines, BookOpen, Check, ChevronDown, Clock3, Crosshair, ExternalLink, FileDown, Gauge, Maximize, Menu, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import { budgetSeries, debtSeries, questions, slides, sources } from './data';
+import { budgetSeries, debtSeries, questions, slides as fiscalSlides, sources } from './data';
 import './style.css';
 import './hub.css';
 import './game.css';
 import './typography.css';
 import './layers.css';
 import CurtainTransition from './CurtainTransition';
+import CartoonShow, { StageControls } from './CartoonShow';
+import DeckTemplate, { readDeck } from './DeckTemplate';
 
 const fmt = (n, digits=1) => Number(n).toLocaleString('uz-UZ', { maximumFractionDigits:digits, minimumFractionDigits:digits }).replace(/\u00a0/g, ' ');
 const sceneAsset = () => '/assets/stage-curtain.webp';
@@ -124,6 +126,7 @@ function FinishHub({s}){return <HubTabs tabs={[
 
 function Content({slide:s,index,performance}){
  switch(s.kind){
+  case 'custom-hub':return <div className="custom-facts">{s.facts.map((fact,i)=><p className="explain-box" key={i}>{fact}</p>)}</div>;
   case 'budget-hub':return <BudgetHub s={s}/>;
   case 'finance-hub':return <FinanceHub s={s} performance={performance}/>;
   case 'tax-hub':return <TaxHub s={s}/>;
@@ -158,31 +161,83 @@ function Content({slide:s,index,performance}){
 }
 
 function App(){
+ const [savedDeck,setSavedDeck]=useState(readDeck),[customDeck,setCustomDeck]=useState(null),[editDeck,setEditDeck]=useState(false);
+ const slides=useMemo(()=>customDeck?customDeck.slides.map(item=>({...item,kind:'custom-hub',chapter:customDeck.title,eyebrow:'',refs:[],note:item.lead})):fiscalSlides,[customDeck]);
  const [index,setIndex]=useState(0),[map,setMap]=useState(false),[notes,setNotes]=useState(false),[laser,setLaser]=useState(false),[sound,setSound]=useState(false),[performance,setPerformance]=useState(()=>localStorage.getItem('fiscal-performance')==='true'),[elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false),[presentationMode,setPresentationMode]=useState(false),[curtain,setCurtain]=useState(null);
  const [pointer,setPointer]=useState({x:0,y:0});const touch=useRef(null),audio=useRef(null),stage=useRef(null),scene=useRef(null),frame=useRef(null),activeIndexRef=useRef(0),curtainBusy=useRef(false);
+ const [showDuration,setShowDuration]=useState(0),[showPaused,setShowPaused]=useState(false);
+ const [cartoon,setCartoon]=useState(null),[showSeconds,setShowSeconds]=useState(0);
+ const [variation,setVariation]=useState(0);
+ const lastAudienceBeat=useRef(0);
+ const loadTemplate = deck => {
+   if(curtainBusy.current) return;
+   if(deck) setSavedDeck(deck);
+   setCustomDeck(deck);
+   activeIndexRef.current=0;
+   setIndex(0);
+   setCartoon(null);
+   setShowSeconds(0);
+   lastAudienceBeat.current=0;
+   setEditDeck(false);
+ };
  const s=slides[index];
  const clickSound=()=>{if(!sound)return;try{const ctx=audio.current?.ctx;if(!ctx)return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(520,ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(850,ctx.currentTime+.06);gain.gain.setValueAtTime(.025,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.09)}catch{}};
- const go = next => {
+ const go = (next, keepScene = false) => {
    const from = activeIndexRef.current;
    const to = Math.min(slides.length - 1, Math.max(0, typeof next === 'function' ? next(from) : next));
    if (to === from || curtainBusy.current) return;
    curtainBusy.current = true;
+   if(!keepScene) setCartoon(null);
    clickSound();
    setCurtain({ to, performance });
  };
  const showNextScene = () => {
    activeIndexRef.current = curtain.to;
    setIndex(curtain.to);
+   setCartoon(null);
  };
  const finishCurtain = () => {
    curtainBusy.current = false;
    setCurtain(null);
+   setShowSeconds(0);
+   lastAudienceBeat.current=0;
+   if(showDuration) setCartoon('return');
  };
+ const changeShowDuration = duration => {
+   setShowDuration(duration);
+   setShowSeconds(0);
+   lastAudienceBeat.current=0;
+   setShowPaused(false);
+   setCartoon(null);
+ };
+ const finishCartoon = () => {
+   if(cartoon==='entrance') go(v=>v+1,true);
+   else setCartoon(null);
+ };
+ const startCartoon = () => {
+   if(curtainBusy.current||activeIndexRef.current===slides.length-1) return;
+   setVariation(v=>v+1);
+   setCartoon('entrance');
+ };
+ useEffect(()=>{
+   if(!showDuration||showPaused||(cartoon&&cartoon!=='audience')||curtain||index===slides.length-1) return;
+   const timer=setInterval(()=>{if(!document.hidden)setShowSeconds(v=>v+1)},1000);
+   return ()=>clearInterval(timer);
+ },[showDuration,showPaused,cartoon,curtain,index]);
+ useEffect(()=>{
+   if(!showDuration||showPaused||cartoon||curtain||index===slides.length-1||!showSeconds) return;
+   if(showSeconds>=showDuration) startCartoon();
+   else if(Math.floor(showSeconds/30)>lastAudienceBeat.current){
+     lastAudienceBeat.current=Math.floor(showSeconds/30);
+     setVariation(v=>v+1);
+     setCartoon('audience');
+   }
+ },[showDuration,showPaused,cartoon,curtain,index,showSeconds]);
  const toggleSound=()=>{if(sound){audio.current?.osc.stop();audio.current?.ctx.close();audio.current=null;setSound(false);return}try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type='sine';osc.frequency.value=82;filter.type='lowpass';filter.frequency.value=190;gain.gain.value=.012;osc.connect(filter).connect(gain).connect(ctx.destination);osc.start();audio.current={ctx,osc};setSound(true)}catch{setSound(false)}};
  useEffect(()=>()=>{try{audio.current?.osc.stop();audio.current?.ctx.close()}catch{}},[]);
  useEffect(()=>{if(paused)return;const id=setInterval(()=>setElapsed(v=>v+1),1000);return()=>clearInterval(id)},[paused]);
  useEffect(()=>{localStorage.setItem('fiscal-performance',String(performance))},[performance]);
- useEffect(()=>{const handler=e=>{const tag=e.target?.tagName?.toLowerCase();if(['input','textarea','select','button'].includes(tag))return;if(e.key==='Escape'){setMap(false);setNotes(false);setLaser(false);setPresentationMode(false);if(document.fullscreenElement)document.exitFullscreen?.();return}if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(v=>v+1)}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(v=>v-1)}if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='f')toggleFullscreen();if(e.key.toLowerCase()==='l')setLaser(v=>!v);if(e.key.toLowerCase()==='n')setNotes(v=>!v);if(e.key.toLowerCase()==='p')setPerformance(v=>!v)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[sound,performance]);
+ useEffect(()=>{const handler=e=>{const tag=e.target?.tagName?.toLowerCase();if(['input','textarea','select','button'].includes(tag))return;if(e.key==='Escape'){setMap(false);setNotes(false);setLaser(false);setPresentationMode(false);if(document.fullscreenElement)document.exitFullscreen?.();return}if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(v=>v+1)}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(v=>v-1)}if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='f')toggleFullscreen();if(e.key.toLowerCase()==='l')setLaser(v=>!v);if(e.key.toLowerCase()==='n')setNotes(v=>!v);if(e.key.toLowerCase()==='p')setPerformance(v=>!v)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[sound,performance,slides.length]);
  useLayoutEffect(()=>{if(!scene.current||performance)return;const ctx=gsap.context(()=>{gsap.fromTo('.reveal',{opacity:0,y:24,filter:'blur(7px)'},{opacity:1,y:0,filter:'blur(0px)',stagger:.075,duration:.7,ease:'power3.out',clearProps:'filter'})},scene);return()=>ctx.revert()},[index,performance]);
  const toggleFullscreen=()=>{setPresentationMode(v=>!v);if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{})};
  useEffect(()=>{const sync=()=>{if(!document.fullscreenElement)setPresentationMode(false)};document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
@@ -190,10 +245,13 @@ function App(){
  const onTouchEnd=e=>{if(!touch.current)return;let dx=e.changedTouches[0].screenX-touch.current.x,dy=e.changedTouches[0].screenY-touch.current.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.3)go(v=>v+(dx<0?1:-1));touch.current=null};
  const handlePointer=e=>{if(!laser||!stage.current)return;const box=stage.current.getBoundingClientRect();if(frame.current)cancelAnimationFrame(frame.current);frame.current=requestAnimationFrame(()=>setPointer({x:e.clientX-box.left,y:e.clientY-box.top}))};
  const time=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
- const grouped=useMemo(()=>slides.reduce((acc,item,i)=>{(acc[item.chapter]??=[]).push({...item,i});return acc},{}),[]);
- return <div className={`app ${performance?'performance-mode':''} ${presentationMode?'presentation-mode':''}`}><header className="topbar"><div className="brand"><span className="brand-seal">F<span>·</span>S</span><div><b>FISCAL <em>STRATEGY</em></b><small>INTERAKTIV MAKROIQTISODIYOT TAQDIMOTI</small></div></div><div className="top-center"><span className="status-line"/><span>{s.chapter.toUpperCase()}</span><i/> <span>{String(index+1).padStart(2,'0')} / {slides.length}</span></div><div className="toolbar"><button title="Mundarija" aria-label="Mundarija" onClick={()=>setMap(true)}><Menu/></button><button title="Ma’ruzachi eslatmalari (N)" aria-label="Eslatmalar" className={notes?'is-active':''} onClick={()=>setNotes(v=>!v)}><BookOpen/></button><button title="Lazer ko‘rsatkichi (L)" aria-label="Lazer" className={laser?'is-active':''} onClick={()=>setLaser(v=>!v)}><Crosshair/></button><button title="Fon musiqasi va tugma ovozi" aria-label="Ovoz" className={sound?'is-active':''} onClick={toggleSound}>{sound?<Volume2/>:<VolumeX/>}</button><button title="Performance Mode (P)" aria-label="Performance Mode" className={performance?'is-active':''} onClick={()=>setPerformance(v=>!v)}><Gauge/></button><button title="PDF eksport" aria-label="PDF eksport" onClick={()=>window.print()}><FileDown/></button><button title="To‘liq ekran (F)" aria-label="To‘liq ekran" onClick={toggleFullscreen}><Maximize/></button></div></header>
- <main className="presentation-shell"><div className="side-rail"><div className="rail-text">MACROECONOMICS <span>·</span> 2026</div><div className="rail-bars">{Array.from({length:5},(_,i)=><i key={i} className={['Kirish','Budjet','Daromad va xarajat','Soliqlar','Qarz','Siyosat','Yakun'].indexOf(s.chapter)>=i?'active':''}/>)}</div><small>01 — {String(slides.length).padStart(2,'0')}</small></div><div className="stage-frame" ref={stage} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onPointerMove={handlePointer}><AnimatePresence mode="sync" initial={false}><motion.section key={index} ref={scene} className={`stage stage--${s.kind}`} initial={performance?{opacity:0}:{opacity:0,scale:1.025,x:24}} animate={{opacity:1,scale:1,x:0}} exit={performance?{opacity:0}:{opacity:0,scale:.985,x:-28}} transition={{duration:performance?.10:.29,ease}}><div className="stage-bg"><motion.img src={sceneAsset(index)} alt="" initial={performance?{}:{scale:1.012}} animate={performance?{}:{scale:1.005}} transition={{duration:18,ease:'linear'}}/><div className="stage-vignette"/><div className="stage-grid"/></div><div className="stage-ornate" aria-hidden="true">{['ruby','emerald','coin','star'].map((gem,i)=><img key={gem} className={`ornate-${['tl','tr','bl','br'][i]}`} src={`/assets/badge-${gem}.webp`} alt=""/>)}</div><Particles performance={performance}/><div className={`scene-relic-wrap relic-${index+1}`} aria-hidden="true"><motion.img src={foregroundAsset(index)} alt="" initial={performance?{opacity:1}:{opacity:0,scale:.74,rotate:-6}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:performance?.1:.9,ease}}/></div><img className="stage-emblem" src={`/assets/badge-${['star','crown','coin','emerald','shield','graph','chest','star'][index]}.webp`} alt=""/><div className="stage-noise"/><div className="stage-topline"><span>F/S <i>·</i> {s.eyebrow}</span><span>UZ / 2026</span></div><div className="stage-content">{s.kind!=='hero'&&<div className="slide-intro"><span className="eyebrow reveal">{s.eyebrow}</span><h2 className="reveal">{s.title}</h2><p className="reveal">{s.lead}</p></div>}<Content slide={s} index={index} performance={performance}/></div><div className="stage-footer"><span>{s.refs?.slice(0,2).map(sourceLink)}</span><div>{String(index+1).padStart(2,'0')}<i/> {String(slides.length).padStart(2,'0')}</div></div></motion.section></AnimatePresence>{curtain&&<CurtainTransition performance={curtain.performance} onCovered={showNextScene} onFinished={finishCurtain}/>}{laser&&<div className="laser-dot" style={{left:pointer.x,top:pointer.y}}/>}{presentationMode&&<div className="fullscreen-controls"><button aria-label="Oldingi slayd" disabled={index===0} onClick={()=>go(v=>v-1)}><ArrowLeft size={19}/></button><span>{index+1} / {slides.length}</span><button aria-label="Keyingi slayd" disabled={index===slides.length-1} onClick={()=>go(v=>v+1)}><ArrowRight size={19}/></button><button aria-label="Taqdimot rejimidan chiqish" onClick={toggleFullscreen}><X size={19}/></button></div>}</div><div className="right-rail"><span>FISCAL / DATA</span><i/><span>UZBEKISTAN</span></div></main>
+ const grouped=useMemo(()=>slides.reduce((acc,item,i)=>{(acc[item.chapter]??=[]).push({...item,i});return acc},{}),[slides]);
+ return <div className={`app ${performance?'performance-mode':''} ${presentationMode?'presentation-mode':''}`}><header className="topbar"><div className="brand"><span className="brand-seal">F<span>·</span>S</span><div><b>{customDeck?customDeck.title:<>FISCAL <em>STRATEGY</em></>}</b><small>{customDeck?"INTERAKTIV TAQDIMOT":"INTERAKTIV MAKROIQTISODIYOT TAQDIMOTI"}</small></div></div><div className="top-center"><span className="status-line"/><span>{s.chapter.toUpperCase()}</span><i/> <span>{String(index+1).padStart(2,'0')} / {slides.length}</span></div><div className="toolbar"><button type="button" className="template-toggle" onClick={()=>setEditDeck(true)}>Shablon</button><button title="Mundarija" aria-label="Mundarija" onClick={()=>setMap(true)}><Menu/></button><button title="Ma’ruzachi eslatmalari (N)" aria-label="Eslatmalar" className={notes?'is-active':''} onClick={()=>setNotes(v=>!v)}><BookOpen/></button><button title="Lazer ko‘rsatkichi (L)" aria-label="Lazer" className={laser?'is-active':''} onClick={()=>setLaser(v=>!v)}><Crosshair/></button><button title="Fon musiqasi va tugma ovozi" aria-label="Ovoz" className={sound?'is-active':''} onClick={toggleSound}>{sound?<Volume2/>:<VolumeX/>}</button><button title="Performance Mode (P)" aria-label="Performance Mode" className={performance?'is-active':''} onClick={()=>setPerformance(v=>!v)}><Gauge/></button><button title="PDF eksport" aria-label="PDF eksport" onClick={()=>window.print()}><FileDown/></button><button title="To‘liq ekran (F)" aria-label="To‘liq ekran" onClick={toggleFullscreen}><Maximize/></button></div></header>
+ <main className="presentation-shell"><div className="side-rail"><div className="rail-text">MACROECONOMICS <span>·</span> 2026</div><div className="rail-bars">{Array.from({length:5},(_,i)=><i key={i} className={['Kirish','Budjet','Daromad va xarajat','Soliqlar','Qarz','Siyosat','Yakun'].indexOf(s.chapter)>=i?'active':''}/>)}</div><small>01 — {String(slides.length).padStart(2,'0')}</small></div><div className="stage-frame" ref={stage} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onPointerMove={handlePointer}><AnimatePresence mode="sync" initial={false}><motion.section key={index} ref={scene} className={`stage stage--${s.kind}`} initial={performance?{opacity:0}:{opacity:0,scale:1.025,x:24}} animate={{opacity:1,scale:1,x:0}} exit={performance?{opacity:0}:{opacity:0,scale:.985,x:-28}} transition={{duration:performance?.10:.29,ease}}><div className="stage-bg"><motion.img src={sceneAsset(index)} alt="" initial={performance?{}:{scale:1.012}} animate={performance?{}:{scale:1.005}} transition={{duration:18,ease:'linear'}}/><div className="stage-vignette"/><div className="stage-grid"/></div><div className="stage-ornate" aria-hidden="true">{['ruby','emerald','coin','star'].map((gem,i)=><img key={gem} className={`ornate-${['tl','tr','bl','br'][i]}`} src={`/assets/badge-${gem}.webp`} alt=""/>)}</div><Particles performance={performance}/>{!customDeck&&<div className={`scene-relic-wrap relic-${index+1}`} aria-hidden="true"><motion.img src={foregroundAsset(index)} alt="" initial={performance?{opacity:1}:{opacity:0,scale:.74,rotate:-6}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:performance?.1:.9,ease}}/></div>}<img className="stage-emblem" src={`/assets/badge-${['star','crown','coin','emerald','shield','graph','chest','star'][index]}.webp`} alt=""/><div className="stage-noise"/><div className="stage-topline"><span>F/S <i>·</i> {s.eyebrow}</span><span>UZ / 2026</span></div><div className="stage-content">{s.kind!=='hero'&&<div className="slide-intro"><span className="eyebrow reveal">{s.eyebrow}</span><h2 className="reveal">{s.title}</h2><p className="reveal">{s.lead}</p></div>}<Content slide={s} index={index} performance={performance}/></div><div className="stage-footer"><span>{s.refs?.slice(0,2).map(sourceLink)}</span><div>{String(index+1).padStart(2,'0')}<i/> {String(slides.length).padStart(2,'0')}</div></div></motion.section></AnimatePresence>{cartoon&&<CartoonShow key={cartoon+variation} mode={cartoon} variation={variation} sound={sound} paused={showPaused} onComplete={finishCartoon} onSkip={finishCartoon}/>}
+ <StageControls duration={showDuration} seconds={showSeconds} onDuration={changeShowDuration} paused={showPaused} onPause={()=>setShowPaused(v=>!v)} onPreview={index<slides.length-1&&!cartoon&&!curtain?startCartoon:null}/>
+ {curtain&&<CurtainTransition performance={curtain.performance} onCovered={showNextScene} onFinished={finishCurtain}/>}{laser&&<div className="laser-dot" style={{left:pointer.x,top:pointer.y}}/>}{presentationMode&&<div className="fullscreen-controls"><button aria-label="Oldingi slayd" disabled={index===0} onClick={()=>go(v=>v-1)}><ArrowLeft size={19}/></button><span>{index+1} / {slides.length}</span><button aria-label="Keyingi slayd" disabled={index===slides.length-1} onClick={()=>go(v=>v+1)}><ArrowRight size={19}/></button><button aria-label="Taqdimot rejimidan chiqish" onClick={toggleFullscreen}><X size={19}/></button></div>}</div><div className="right-rail"><span>FISCAL / DATA</span><i/><span>UZBEKISTAN</span></div></main>
  <footer className="controlbar"><div className="progress-track"><i style={{width:`${(index+1)/slides.length*100}%`}}/></div><div className="control-row"><div className="control-left"><button onClick={()=>setMap(true)}><Menu size={16}/> MUNDARIJA</button><span className="keyboard-hint">← → / SPACE / F / N / P</span></div><div className="control-mid"><button className="nav-button" disabled={index===0} onClick={()=>go(v=>v-1)} aria-label="Oldingi slayd"><ArrowLeft size={19}/></button><span>{String(index+1).padStart(2,'0')} <i>/</i> {String(slides.length).padStart(2,'0')}</span><button className="nav-button next" disabled={index===slides.length-1} onClick={()=>go(v=>v+1)} aria-label="Keyingi slayd"><ArrowRight size={19}/></button></div><div className="control-right"><button onClick={()=>setPaused(v=>!v)} title="Taymerni to‘xtatish yoki davom ettirish">{paused?<Play size={15}/>:<Pause size={15}/>} <Clock3 size={15}/> {time}</button><span>{performance?'PERFORMANCE MODE':'CINEMATIC MODE'}</span></div></div></footer>
+ {editDeck&&<DeckTemplate initial={savedDeck} onSave={loadTemplate} onDemo={()=>loadTemplate(null)} onClose={()=>setEditDeck(false)}/>}
  {map&&<div className="modal-backdrop" onClick={()=>setMap(false)}><aside className="map-panel" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><small>NAVIGATION / {slides.length} SCENES</small><h3>Mundarija</h3></div><button aria-label="Yopish" onClick={()=>setMap(false)}><X/></button></div><div className="map-groups">{Object.entries(grouped).map(([chapter,items])=><div key={chapter}><h4>{chapter}</h4>{items.map(item=><button key={item.i} className={index===item.i?'current':''} onClick={()=>{go(item.i);setMap(false)}}><span>{String(item.i+1).padStart(2,'0')}</span>{item.title}</button>)}</div>)}</div></aside></div>}
  {notes&&<div className="notes-panel"><div><b>MA’RUZACHI ESLATMALARI</b><button onClick={()=>setNotes(false)} aria-label="Eslatmalarni yopish"><X size={16}/></button></div><p>{s.note}</p><small>{s.refs?.map(sourceLink)}</small></div>}
  <div className="print-deck">{slides.map((item,i)=><article className="print-page" key={i}><img src={sceneAsset(i)} alt=""/><div className="print-shade"/><div className="print-content"><small>FISCAL STRATEGY · {String(i+1).padStart(2,'0')} / {slides.length}</small><h2>{item.title}</h2><p>{item.lead}</p><ul>{(item.facts.length?item.facts:[item.note]).map(f=><li key={f}>{f}</li>)}</ul><footer>{item.refs?.slice(0,3).map(id=>sources[id]?.label).join(' · ')}</footer></div></article>)}</div>

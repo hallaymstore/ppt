@@ -30,7 +30,9 @@ function paintFabric(canvas, width, height, { travel, curl, seconds, phase }) {
       const t = i / rows;
       const lift = Math.pow(clamp((t - .55) / .45), 2.3);
       const ripple = Math.sin(t * 12 - seconds * 15 + side * .6);
-      const sweep = width * curl * (.109 * lift + .008 * ripple * t);
+      const lean = phase === 'opening' ? 1 : -1;
+      const diagonal = lean * (t - .34) * .057;
+      const sweep = width * curl * (diagonal + .083 * lift + .006 * ripple * t);
       const face = width * curl * Math.pow(lift, 1.7) * .026;
       const x = -edge - sweep;
       const right = x + panel;
