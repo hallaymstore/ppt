@@ -7,7 +7,7 @@ const smooth = t => t * t * (3 - 2 * t);
 const between = (x, a, b) => smooth(Math.max(0, Math.min(1, (x - a) / (b - a))));
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function StageControls({ duration, seconds, onDuration, paused, onPause, onPreview }) {
+export function StageControls({ duration, seconds, onDuration, paused, onPause, onPreview, voice, onVoice }) {
   return <div className="cartoon-controls" aria-label="Multfilm rejimi">
     <label>
       <span>🎬 Multfilm</span>
@@ -20,6 +20,7 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
     {duration > 0 && <>
       <span className="cartoon-countdown" aria-label="Qolgan vaqt">{Math.max(0,duration-seconds)} s</span>
       <button type="button" onClick={onPause}>{paused ? 'Davom etish' : 'Pauza'}</button>
+      <button type="button" aria-pressed={voice} onClick={onVoice}>{voice ? 'Ovoz yoqilgan' : 'Ovoz o‘chiq'}</button>
       {onPreview && <button type="button" onClick={onPreview}>Keyingi sahna</button>}
     </>}
   </div>;
@@ -49,17 +50,13 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
 
   const speaking = mode === 'entrance' && time >= 6.1;
   useEffect(() => {
-    if (!speaking || !sound || !('speechSynthesis' in window)) return;
-    const voice = speechSynthesis.getVoices().find(v => /^uz(?:-|$)/i.test(v.lang));
-    if (!voice) return;
-    const line = new SpeechSynthesisUtterance(spokenLine);
-    line.lang = voice.lang;
-    line.voice = voice;
-    line.rate = .87;
-    line.pitch = 1.28;
-    speechSynthesis.speak(line);
-    return () => speechSynthesis.cancel();
-  }, [speaking, sound]);
+    if (!speaking || !sound || paused) return;
+    const voice = new Audio('/assets/cartoon-voice.mp3');
+    voice.currentTime = Math.max(0, time - 6.1);
+    voice.play().catch(() => {});
+    return () => voice.pause();
+    // Play the dialogue once per cue, and resume at the current frame after a pause.
+  }, [speaking, sound, paused]);
 
   const outbound = mode === 'entrance';
   const returning = mode === 'return';
