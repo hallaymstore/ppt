@@ -1,5 +1,5 @@
 const sheet = new Image();
-sheet.src = '/assets/curtain-girl.webp';
+
 const cellWidth = 176;
 const cellHeight = 256;
 const points = [
@@ -23,6 +23,7 @@ function cord(ctx, start, bend, end, width) {
 
 export function paintCurtainGirl(canvas, width, height, { travel, phase, turn, seconds, effort }, performance) {
   if (!width || !height) return;
+  if (!sheet.src) sheet.src = '/assets/curtain-girl.webp';
   const ratio = Math.min(devicePixelRatio, performance ? 1 : 1.5);
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
     canvas.width = Math.round(width * ratio);

@@ -3,9 +3,14 @@ import './cartoon.css';
 import { mouthForTime } from './cartoonSpeech';
 
 const poseAtlases = ['cartoon-acting', 'cartoon-steps', 'cartoon-face', 'cartoon-descent'];
-for (const name of poseAtlases) {
-  const image = new Image();
-  image.src = '/assets/' + name + '.webp';
+const stagedAssets = [];
+function warmTheater() {
+  if (stagedAssets.length) return;
+  for (const name of [...poseAtlases, 'cartoon-theater-set', 'cartoon-stairs', 'cartoon-audience', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
+    const image = new Image();
+    image.src = '/assets/' + name + '.webp';
+    stagedAssets.push(image);
+  }
 }
 
 const spokenLine = 'Tushunarli bo‘ldimi? Unda keyingi sahifani birga ko‘raylik!';
@@ -35,6 +40,7 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
 
 export default function CartoonShow({ mode, variation, sound, paused, slide, transitioning, onComplete, onSkip, children }) {
   const [time, setTime] = useState(0);
+  useEffect(warmTheater, []);
   const played = useRef(false);
   const narration = useRef(null);
   const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 5.9 : 3.8;

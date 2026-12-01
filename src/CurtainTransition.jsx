@@ -3,7 +3,7 @@ import { paintCurtainGirl } from './curtainSprite';
 import './curtain.css';
 
 const fabric = new Image();
-fabric.src = '/assets/curtain-panel.webp';
+
 const smooth = progress => progress * progress * (3 - 2 * progress);
 const clamp = value => Math.max(0, Math.min(1, value));
 
@@ -69,6 +69,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
   callbacks.current = { onCovered, onFinished };
 
   useLayoutEffect(() => {
+    if (!fabric.src) fabric.src = '/assets/curtain-panel.webp';
     if (!active) {
       const node = host.current;
       const paint = () => paintFabric(fabricCanvas.current, node.clientWidth, node.clientHeight,

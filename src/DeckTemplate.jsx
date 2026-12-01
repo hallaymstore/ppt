@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { fontOptions, studioTheme, velvetOptions } from './studioTheme';
 
 const storageKey = 'fiscal-custom-deck-v1';
 const newSlide = () => ({ title: '', lead: '', facts: [] });
@@ -10,6 +11,7 @@ function clean(input) {
   }
   return {
     title: input.title.trim().slice(0, 100),
+    theme: studioTheme(input.theme),
     slides: input.slides.map((slide, index) => {
       if (!slide || typeof slide.title !== 'string' || !slide.title.trim()) {
         throw new Error((index + 1) + '-sahifa sarlavhasini kiriting.');
@@ -38,6 +40,10 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
   const [error, setError] = useState('');
   const file = useRef(null);
   const slide = draft.slides[selected];
+  const theme = studioTheme(draft.theme);
+  function updateTheme(fields) {
+    setDraft(current => ({ ...current, theme: { ...studioTheme(current.theme), ...fields } }));
+  }
   function updateSlide(fields) {
     setDraft(d => ({ ...d, slides: d.slides.map((s, i) => i === selected ? { ...s, ...fields } : s) }));
   }
@@ -72,6 +78,18 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
     <section className="deck-editor" role="dialog" aria-modal="true" aria-label="Taqdimot shabloni" onClick={e=>e.stopPropagation()}>
       <div className="deck-editor-head"><h2>Taqdimot shabloni</h2><button type="button" onClick={onClose} aria-label="Shablonni yopish">×</button></div>
       <label>Taqdimot nomi <input autoFocus value={draft.title} maxLength={100} onChange={e=>setDraft({ ...draft, title:e.target.value })}/></label>
+      <div className="studio-choices">
+        <label>Baxmal foni <select value={theme.velvet} onChange={e=>updateTheme({velvet:e.target.value})}>
+          {velvetOptions.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+        </select></label>
+        <label>Gaming shrift <select value={theme.font} onChange={e=>updateTheme({font:e.target.value})}>
+          {fontOptions.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+        </select></label>
+      </div>
+      <div className="studio-preview studio-velvet" data-velvet={theme.velvet} data-font={theme.font}>
+        <strong>{slide.title || 'Slayd sarlavhasi'}</strong>
+        <span>{slide.lead || 'Izoh matni shu yerda ko‘rinadi.'}</span>
+      </div>
       <div className="deck-editor-tabs" aria-label="Sahifalar">
         {draft.slides.map((_,i)=><button key={i} type="button" aria-pressed={selected===i} onClick={()=>setSelected(i)}>{i+1}</button>)}
         <button type="button" disabled={draft.slides.length>=30} onClick={()=>{setSelected(draft.slides.length);setDraft({...draft,slides:[...draft.slides,newSlide()]});}}>+ Sahifa</button>
