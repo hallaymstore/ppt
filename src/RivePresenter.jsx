@@ -8,7 +8,7 @@ export function warmPresenter() {
     api.RuntimeLoader.setWasmUrl(wasmUrl);
     return api;
   }).catch(error => { runtime = undefined; throw error; });
-  file ??= fetch('/assets/studio-presenters.riv').then(response => {
+  file ??= fetch('/assets/studio-presenters-v2.riv').then(response => {
     if (!response.ok) throw new Error('Rive personaji yuklanmadi');
     return response.arrayBuffer();
   }).catch(error => { file = undefined; throw error; });

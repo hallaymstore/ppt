@@ -6,7 +6,8 @@ import { presenters, venues } from './studioTheme';
 const stagedAssets = [];
 function warmTheater(venue) {
   const backdrop = venue === 'theater' ? 'cartoon-theater-set' : 'studio-' + venue;
-  for (const name of [backdrop, 'cartoon-stairs', 'cartoon-audience', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
+  const crowd = venue === 'theater' ? 'cartoon-audience' : 'studio-crowd-' + venue;
+  for (const name of [backdrop, crowd, 'cartoon-stairs', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
     if (stagedAssets.some(image => image.src.endsWith('/' + name + '.webp'))) continue;
     const image = new Image();
     image.src = '/assets/' + name + '.webp';

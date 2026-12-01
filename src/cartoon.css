@@ -141,3 +141,9 @@
 .cartoon-show[data-venue=garden] .cartoon-stairs {display:none;}
 .cartoon-show[data-venue=academy] .cartoon-hanging-rope {right:18%;}
 .cartoon-show[data-venue=garden] .cartoon-hanging-rope {right:12%;}
+.cartoon-show[data-venue=academy] .cartoon-audience i {
+  background-image:url('/assets/studio-crowd-academy.webp');filter:brightness(.83);
+}
+.cartoon-show[data-venue=garden] .cartoon-audience i {
+  background-image:url('/assets/studio-crowd-garden.webp');filter:brightness(.88);
+}

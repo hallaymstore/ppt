@@ -1,6 +1,8 @@
 // Creates original Hallaym Studio artboards using the OpenRive writer.
 // Build runner imports the OpenRive factory, document, and ops modules and
 // passes those APIs to buildPresenters. Artwork is entirely vector geometry.
+import { mouthForTime } from '../src/cartoonSpeech.js';
+
 const cast = [
   { name:'Laylo', skin:'F2AA88', shade:'C57564', hair:'382337', shine:'63405A', jacket:'C74E83', light:'F9A5BD', trousers:'4F488E', shoes:'E37FA8', style:'tails' },
   { name:'Zebo', skin:'DA946A', shade:'AC5D4F', hair:'292139', shine:'504065', jacket:'329E83', light:'9DE5BB', trousers:'315A76', shoes:'E3AE58', style:'bob' },
@@ -150,7 +152,7 @@ export function buildPresenters(factory, documentApi, ops) {
       Descend: { length:44, bob:4.5, lean:-.08, leg:.41, knee:.48, arm:.39, elbows:.65 },
       Rise: { length:40, bob:2, crouch:27, lean:.15, knee:.4, arm:.22 },
       Sit: { length:53, bob:1.3, seat:26, lean:-.06, knee:.58, arm:.14 },
-      Talk: { length:72, bob:1.8, lean:.035, arm:.18, talk:true, elbows:.7 },
+      Talk: { length:234, bob:1.8, lean:.035, arm:.18, talk:true, elbows:.7 },
       Pull: { length:46, bob:3.4, lean:-.19, leg:.25, knee:.22, arm:.24, pull:true, elbows:.82 },
     };
     for(const [name, clip] of Object.entries(clips)) {
@@ -165,8 +167,10 @@ export function buildPresenters(factory, documentApi, ops) {
         set(body,'y',193+(clip.seat??0)+(clip.crouch??0)*(1-fraction)-Math.abs(swing)*clip.bob);
         set(body,'rotation',clip.lean+.055*swing);
         set(head,'rotation',-(clip.lean*.6)-.07*swing);
-        set(mouth,'scaleY',clip.talk?[.35,.9,.48,.76,.30,.8,.55,.94,.35][Math.round(fraction*8)]:.36);
-        set(mouth,'scaleX',clip.pull?.75:1);
+        if(!clip.talk) {
+          set(mouth,'scaleY',.36);
+          set(mouth,'scaleX',clip.pull?.75:1);
+        }
         for(let i=0;i<2;i++){
           const sign=i===0?-1:1;
           const gait=swing*sign;
@@ -179,7 +183,26 @@ export function buildPresenters(factory, documentApi, ops) {
           set(brows[i],'rotation',sign*(clip.pull?-.22:.08)+.045*swing);
         }
       }
+      if (clip.talk) for (let frame=0;frame<=clip.length;frame+=3) {
+        const pose=mouthForTime(frame/60);
+        upsertKeyframe(animation,mouth,'scaleY',[.25,1,.85,.42,.29,.24,.62,.74][pose],frame);
+        upsertKeyframe(animation,mouth,'scaleX',[1,1.09,.55,1.05,1,1.13,.82,.65][pose],frame);
+      }
     }
+    // The runtime paints earlier siblings on top. The drawing helpers above
+    // describe the illustration from back to front, so invert that order.
+    const children = new Map();
+    for (const component of ab.objects) {
+      const parent = component.props.parentId;
+      if (!children.has(parent)) children.set(parent,[]);
+      children.get(parent).push(component);
+    }
+    function paintOrder(parent) {
+      const layer = children.get(parent.id) ?? [];
+      const ordered = parent.type==='Node'||parent.type==='Artboard' ? [...layer].reverse() : layer;
+      return ordered.flatMap(item=>[item,...paintOrder(item)]);
+    }
+    ab.objects=paintOrder(root);
   }
   return exportRiv(doc);
 }
