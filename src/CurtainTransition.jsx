@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { createCurtainMascot } from './curtainMascot';
+import { paintCurtainGirl } from './curtainSprite';
 import './curtain.css';
 
 const fabric = new Image();
@@ -70,15 +70,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
     const close = reduced ? 135 : performance ? 650 : 1290;
     const hold = reduced ? 95 : performance ? 240 : 390;
     const open = reduced ? 135 : performance ? 590 : 1070;
-    let mascot;
-    if (!reduced) {
-      try {
-        mascot = createCurtainMascot(mascotCanvas.current);
-      } catch {
-        host.current.dataset.renderer = 'fabric';
-      }
-    }
-    if (mascot) host.current.dataset.renderer = '3d';
+    host.current.dataset.renderer = reduced ? 'fabric' : 'sprite';
     let raf;
     let start;
     let covered = false;
@@ -99,7 +91,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
       host.current.style.setProperty('--curtain-seal', phase === 'closed' ? '1' : '0');
       const { clientWidth: width, clientHeight: height } = host.current;
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
-      mascot?.draw(host.current, { travel, phase, turn, seconds, effort: .24 + curl * .76 });
+      if (!reduced) paintCurtainGirl(mascotCanvas.current, width, height, { travel, phase, turn, seconds, effort: .24 + curl * .76 }, performance);
       if (!covered && !closing) {
         covered = true;
         callbacks.current.onCovered();
@@ -110,7 +102,6 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
     raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
-      mascot?.dispose();
     };
   }, [performance]);
 
