@@ -19,7 +19,7 @@ export default defineConfig({
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       navigateFallback: '/index.html',
       runtimeCaching: [{
-        urlPattern: /\/assets\/.*\.(?:webp|mp3)$/,
+        urlPattern: /\/assets\/.*\.(?:webp|mp3|riv|wasm)$/,
         handler: 'CacheFirst',
         options: {
           cacheName: 'hallaym-studio-media-v1',

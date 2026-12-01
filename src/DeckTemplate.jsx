@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { fontOptions, studioTheme, velvetOptions } from './studioTheme';
+import { fontOptions, presenters, studioTheme, velvetOptions, venues } from './studioTheme';
 
 const storageKey = 'fiscal-custom-deck-v1';
 const newSlide = () => ({ title: '', lead: '', facts: [] });
@@ -84,6 +84,12 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
         </select></label>
         <label>Gaming shrift <select value={theme.font} onChange={e=>updateTheme({font:e.target.value})}>
           {fontOptions.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+        </select></label>
+        <label>Qahramon <select value={theme.character} onChange={e=>updateTheme({character:e.target.value})}>
+          {presenters.map(name=><option key={name}>{name}</option>)}
+        </select></label>
+        <label>Sahna muhiti <select value={theme.venue} onChange={e=>updateTheme({venue:e.target.value})}>
+          {venues.map(([key,name])=><option key={key} value={key}>{name}</option>)}
         </select></label>
       </div>
       <div className="studio-preview studio-velvet" data-velvet={theme.velvet} data-font={theme.font}>

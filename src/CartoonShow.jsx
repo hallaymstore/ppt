@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import './cartoon.css';
-import { mouthForTime } from './cartoonSpeech';
+import RivePresenter, { warmPresenter } from './RivePresenter';
+import { presenters, venues } from './studioTheme';
 
-const poseAtlases = ['cartoon-acting', 'cartoon-steps', 'cartoon-face', 'cartoon-descent'];
 const stagedAssets = [];
-function warmTheater() {
-  if (stagedAssets.length) return;
-  for (const name of [...poseAtlases, 'cartoon-theater-set', 'cartoon-stairs', 'cartoon-audience', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
+function warmTheater(venue) {
+  const backdrop = venue === 'theater' ? 'cartoon-theater-set' : 'studio-' + venue;
+  for (const name of [backdrop, 'cartoon-stairs', 'cartoon-audience', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
+    if (stagedAssets.some(image => image.src.endsWith('/' + name + '.webp'))) continue;
     const image = new Image();
     image.src = '/assets/' + name + '.webp';
     stagedAssets.push(image);
@@ -19,7 +20,7 @@ const smooth = t => t * t * (3 - 2 * t);
 const between = (x, a, b) => smooth(Math.max(0, Math.min(1, (x - a) / (b - a))));
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function StageControls({ duration, seconds, onDuration, paused, onPause, onPreview, voice, onVoice }) {
+export function StageControls({ duration, seconds, onDuration, paused, onPause, onPreview, voice, onVoice, theme, onTheme }) {
   return <div className="cartoon-controls" aria-label="Multfilm rejimi">
     <label>
       <span>🎬 Multfilm</span>
@@ -29,6 +30,12 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
         <option value={120}>120 soniya</option>
       </select>
     </label>
+    <label><select aria-label="Sahna qahramoni" value={theme.character} onChange={e=>onTheme({character:e.target.value})}>
+      {presenters.map(name=><option key={name}>{name}</option>)}
+    </select></label>
+    <label><select aria-label="Sahna muhiti" value={theme.venue} onChange={e=>onTheme({venue:e.target.value})}>
+      {venues.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+    </select></label>
     {duration > 0 && <>
       <span className="cartoon-countdown" aria-label="Qolgan vaqt">{Math.max(0,duration-seconds)} s</span>
       <button type="button" onClick={onPause}>{paused ? 'Davom etish' : 'Pauza'}</button>
@@ -38,9 +45,9 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
   </div>;
 }
 
-export default function CartoonShow({ mode, variation, sound, paused, slide, transitioning, onComplete, onSkip, children }) {
+export default function CartoonShow({ mode, variation, sound, paused, slide, theme, transitioning, onComplete, onSkip, children }) {
   const [time, setTime] = useState(0);
-  useEffect(warmTheater, []);
+  useEffect(() => { warmTheater(theme.venue); warmPresenter().catch(console.error); }, [theme.venue]);
   const played = useRef(false);
   const narration = useRef(null);
   const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 5.9 : 3.8;
@@ -85,8 +92,11 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
   const backToStairs = between(time, 0, 1.65);
   const descend = Math.max(0, Math.min(1, (time - 1.65) / 2));
   const backToSeat = between(time, 3.65, 5.4);
-  const x = returning ? 89 - 43 * backToStairs - 15 * descend - 17 * backToSeat
-    : 14 + 17 * crossing + 15 * climbing + 16 * onStage + 27 * fetchRope;
+  const stairBase = theme.venue === 'garden' ? 15.5 : 31;
+  const stairTop = theme.venue === 'garden' ? 27 : 46;
+  const curtainSide = theme.venue === 'academy' ? 81 : 89;
+  const x = returning ? mix(curtainSide,stairTop,backToStairs) - (stairTop-stairBase)*descend - (stairBase-14)*backToSeat
+    : 14 + (stairBase-14)*crossing + (stairTop-stairBase)*climbing + (62-stairTop)*onStage + (curtainSide-62)*fetchRope;
   const y = returning ? 61 + 16 * stairContact(descend)
     : 77 - 15 * stairContact(climbing) - onStage;
   const watch = audience ? Math.sin(Math.PI * time / duration) : 0;
@@ -97,24 +107,14 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
   const walking = returning ? time < 1.65 || (time >= 3.65 && time < 5.4)
     : route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
   const onStairs = returning ? time >= 1.65 && time < 3.65 : route >= 3 && route < 4.88;
-  const speakingTime = sound && narration.current && !narration.current.paused
-    ? narration.current.currentTime : time - 5.65;
-  const step = Math.floor(time * (onStairs ? 8 : 10)) % 4;
-  let atlas = 'cartoon-acting';
-  let frame = returning ? time < 5.65 ? 1 : 0 : route < .28 ? 0 : 1;
-  if (walking || onStairs) {
-    atlas = returning ? 'cartoon-descent' : 'cartoon-steps';
-    frame = ((returning ? walking : onStairs) ? 4 : 0) + step;
-  } else if (!returning && route >= 4.88) {
-    atlas = 'cartoon-face';
-    frame = route < 5.65 ? 7 : speaking ? mouthForTime(speakingTime) : 5;
-  }
+  const clip = onStairs ? (returning ? 'Descend' : 'Climb') : walking ? 'Walk'
+    : speaking ? 'Talk' : returning || route < .28 ? 'Sit' : route < .95 ? 'Rise' : 'Idle';
   const stride = walking || onStairs ? Math.sin(time * 16) : 0;
   const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
   const shot = audience ? 'zal' : transitioning ? 'parda' : onStairs ? 'zina' : walking ? 'kuzatuv' : (returning || route < .95) ? 'stol' : 'sahna';
   const lockedCamera = transitioning || mode === 'switch';
 
-  return <div className={'cartoon-show cartoon-' + mode} data-shot={shot}>
+  return <div className={'cartoon-show cartoon-' + mode} data-shot={shot} data-venue={theme.venue}>
     <div className="cartoon-camera" style={{
       '--camera-x': (lockedCamera ? 0 : positionX) + '%',
       '--camera-y': (lockedCamera ? 0 : 2 * following + 2 * closeup - 8 * watch) + '%',
@@ -132,19 +132,17 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
       </div>
       <div className="cartoon-proscenium">{children}</div>
       {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
-      {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" data-pose={atlas+'-'+frame} style={{
-        '--atlas': 'url("/assets/'+atlas+'.webp")',
-        left: x + '%', top: y + '%', '--frame-x': (frame % 4 * 100 / 3) + '%', '--frame-y': (frame > 3 ? 100 : 0) + '%',
-        '--step': (stride * 3) + 'px', '--lean': (stride * 3) + 'deg',
-      }} />}
+      {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" style={{
+        left:x+'%',top:y+'%','--step':(stride*2)+'px','--lean':(stride*1.5)+'deg',
+      }}><RivePresenter character={theme.character} clip={clip} paused={paused} facing={returning&&walking?-1:1}/></div>}
       <div className="cartoon-audience" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => <i key={i} style={{
+        {Array.from({ length: theme.venue === 'garden' ? 6 : theme.venue === 'academy' ? 8 : 9 }, (_, i) => <i key={i} style={{
           '--seat-x': (i % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
           '--beat': (2.15 + i % 4 * .37) + 's', '--delay': (-i * .34) + 's',
         }}/>)}
       </div>
     </div>
-    {mode === 'entrance' && <audio ref={narration} src="/assets/cartoon-girl-voice.mp3" preload="auto"/>}
+    {mode === 'entrance' && <audio ref={narration} src={theme.character === 'Aziz' || theme.character === 'Jasur' ? "/assets/studio-boy-voice.mp3" : "/assets/cartoon-girl-voice.mp3"} preload="auto"/>}
     {subtitle && <p className="cartoon-caption" aria-live="polite">{subtitle}</p>}
     {!transitioning&&<button className="cartoon-skip" type="button" onClick={onSkip}>Kadrni o‘tkazish</button>}
   </div>;

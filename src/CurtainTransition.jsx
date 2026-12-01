@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { paintCurtainGirl } from './curtainSprite';
+import { paintCurtainRope } from './curtainRope';
+import RivePresenter from './RivePresenter';
 import './curtain.css';
 
 const fabric = new Image();
@@ -61,10 +62,11 @@ function paintFabric(canvas, width, height, { travel, curl, seconds, phase }) {
   }
 }
 
-export default function CurtainTransition({ onCovered, onFinished, performance, active = true }) {
+export default function CurtainTransition({ onCovered, onFinished, performance, character, active = true }) {
   const host = useRef(null);
   const fabricCanvas = useRef(null);
-  const mascotCanvas = useRef(null);
+  const ropeCanvas = useRef(null);
+  const puller = useRef(null);
   const callbacks = useRef({ onCovered, onFinished });
   callbacks.current = { onCovered, onFinished };
 
@@ -87,7 +89,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
     const close = reduced ? 135 : performance ? 650 : 1290;
     const hold = reduced ? 95 : performance ? 240 : 390;
     const open = reduced ? 135 : performance ? 590 : 1070;
-    host.current.dataset.renderer = reduced ? 'fabric' : 'sprite';
+    host.current.dataset.renderer = reduced ? 'fabric' : 'rive';
     let raf;
     let start;
     let covered = false;
@@ -108,7 +110,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
       host.current.style.setProperty('--curtain-seal', phase === 'closed' ? '1' : '0');
       const { clientWidth: width, clientHeight: height } = host.current;
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
-      if (!reduced) paintCurtainGirl(mascotCanvas.current, width, height, { travel, phase, turn, seconds, effort: .24 + curl * .76 }, performance);
+      if (!reduced && ropeCanvas.current) paintCurtainRope(ropeCanvas.current,puller.current,width,height,{travel,turn,seconds,effort:.24+curl*.76},performance);
       if (!covered && !closing) {
         covered = true;
         callbacks.current.onCovered();
@@ -125,7 +127,10 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
   return (
     <div className={active ? "curtain-show" : "curtain-show curtain-idle"} aria-hidden="true" ref={host}>
       <canvas className="curtain-fabric" ref={fabricCanvas} />
-      <canvas className="curtain-mascot" ref={mascotCanvas} />
+      {active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && <>
+        <canvas className="curtain-rope" ref={ropeCanvas}/>
+        <div className="curtain-rive-puller" ref={puller}><RivePresenter character={character} clip="Pull"/></div>
+      </>}
       <img className="curtain-medallion" src="/assets/badge-star.webp" alt="" />
     </div>
   );
