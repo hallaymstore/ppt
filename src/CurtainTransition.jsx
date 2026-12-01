@@ -18,7 +18,7 @@ function paintFabric(canvas, width, height, { travel, curl, seconds, phase }) {
   ctx.clearRect(0, 0, width, height);
   const panel = width * .515;
   const rows = 84;
-  const edge = panel - travel * width / 2;
+  const edge = panel - width * (.066 + travel * .434);
   const clothY = t => height * (t - curl * .135 * Math.pow(clamp((t - .60) / .40), 2));
   for (const side of [-1, 1]) {
     ctx.save();
@@ -34,7 +34,8 @@ function paintFabric(canvas, width, height, { travel, curl, seconds, phase }) {
       const diagonal = lean * (t - .34) * .057;
       const sweep = width * curl * (diagonal + .083 * lift + .006 * ripple * t);
       const face = width * curl * Math.pow(lift, 1.7) * .026;
-      const x = -edge - sweep;
+      const gathered = Math.pow(1 - travel, 3) * (.041 * Math.sin(t * Math.PI) - .013 * (1 - t));
+      const x = -edge - sweep - width * gathered;
       const right = x + panel;
       const y = clothY(t);
       const stripHeight = clothY((i + 1) / rows) - y + .8;
@@ -60,7 +61,7 @@ function paintFabric(canvas, width, height, { travel, curl, seconds, phase }) {
   }
 }
 
-export default function CurtainTransition({ onCovered, onFinished, performance }) {
+export default function CurtainTransition({ onCovered, onFinished, performance, active = true }) {
   const host = useRef(null);
   const fabricCanvas = useRef(null);
   const mascotCanvas = useRef(null);
@@ -68,6 +69,19 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
   callbacks.current = { onCovered, onFinished };
 
   useLayoutEffect(() => {
+    if (!active) {
+      const node = host.current;
+      const paint = () => paintFabric(fabricCanvas.current, node.clientWidth, node.clientHeight,
+        { travel: 0, curl: 0, seconds: 0, phase: 'idle' });
+      const observer = new ResizeObserver(paint);
+      observer.observe(node);
+      if (fabric.complete) paint();
+      else fabric.addEventListener('load', paint, { once: true });
+      return () => {
+        observer.disconnect();
+        fabric.removeEventListener('load', paint);
+      };
+    }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const close = reduced ? 135 : performance ? 650 : 1290;
     const hold = reduced ? 95 : performance ? 240 : 390;
@@ -105,10 +119,10 @@ export default function CurtainTransition({ onCovered, onFinished, performance }
     return () => {
       cancelAnimationFrame(raf);
     };
-  }, [performance]);
+  }, [performance, active]);
 
   return (
-    <div className="curtain-show" aria-hidden="true" ref={host}>
+    <div className={active ? "curtain-show" : "curtain-show curtain-idle"} aria-hidden="true" ref={host}>
       <canvas className="curtain-fabric" ref={fabricCanvas} />
       <canvas className="curtain-mascot" ref={mascotCanvas} />
       <img className="curtain-medallion" src="/assets/badge-star.webp" alt="" />

@@ -37,7 +37,7 @@ export function paintCurtainGirl(canvas, width, height, { travel, phase, turn, s
   const distance = rearward ? 1 - travel : travel;
   const step = phase === 'closed' ? 0 : Math.floor(distance * 12) % 4;
   const index = (rearward ? 4 : 0) + step;
-  const edge = width * (1 - travel / 2);
+  const edge = width * (.934 - .434 * travel);
   const size = Math.min(height * .57, width * .55, 310);
   const drawWidth = size * cellWidth / cellHeight;
   const x = edge - drawWidth * (.78 - .65 * turn);

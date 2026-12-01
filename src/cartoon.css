@@ -17,12 +17,12 @@
   transform:perspective(1150px) translate(var(--camera-x),var(--camera-y)) scale(var(--camera-scale)) rotateY(var(--camera-angle));
   transition:transform .14s linear,transform-origin .14s linear;
 }
-.cartoon-set { position:absolute; inset:0; background:center / 100% 100% no-repeat url('/assets/cartoon-theater.webp'); }
+.cartoon-set { position:absolute; inset:0; background:center / 100% 100% no-repeat url('/assets/cartoon-theater-set.webp'); }
 .cartoon-actor {
   position:absolute; z-index:2; height:31%; aspect-ratio:176 / 256;
   background:url('/assets/cartoon-acting.webp') no-repeat var(--frame-x) var(--frame-y) / 400% 200%;
   transform-origin:50% 97%;
-  transform:translate(-50%,calc(-100% + var(--step))) rotate(var(--lean)) scaleX(var(--facing));
+  transform:translate(-50%,calc(-100% + var(--step))) rotate(var(--lean)) ;
   filter:drop-shadow(0 6px 5px #130923aa);
   transition:top .14s linear,left .14s linear,transform .14s linear;
 }
@@ -100,6 +100,8 @@
 }
 .cartoon-proscenium .curtain-medallion { display:none; }
 .cartoon-proscenium .curtain-show { z-index:1; }
+.curtain-idle {pointer-events:none;}
+.cartoon-proscenium {pointer-events:none;}
 .cartoon-hanging-rope {
   position:absolute; z-index:1; right:8.3%; top:11%; height:44%; width:3px;
   background:linear-gradient(90deg,#7f4a24,#ffe4a4 55%,#ad6f39);
@@ -110,3 +112,14 @@
   background:linear-gradient(90deg,#7b4720,#ffdd86 48%,#ca8d38);
   bottom:0; left:50%; transform:translateX(-50%);
 }
+.cartoon-stairs,.cartoon-furniture { position:absolute; pointer-events:none; }
+.cartoon-stairs {
+  left:28.8%; top:52%; width:19.7%; height:26%;
+  background:url('/assets/cartoon-stairs.webp') center bottom / 100% 100% no-repeat;
+}
+.cartoon-furniture {
+  background:var(--prop) center bottom / 100% 100% no-repeat;
+}
+.cartoon-desk { --prop:url('/assets/cartoon-desk.webp'); left:3.8%; top:63%; width:12.4%; height:15%; }
+.cartoon-chair { --prop:url('/assets/cartoon-chair.webp'); left:10.8%; top:58%; width:6.2%; height:20.6%; }
+.cartoon-lamp { --prop:url('/assets/cartoon-lamp.webp'); left:5.1%; top:52%; width:5.5%; height:12%; }

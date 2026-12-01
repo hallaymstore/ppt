@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import './cartoon.css';
 import { mouthForTime } from './cartoonSpeech';
 
-const poseAtlases = ['cartoon-acting', 'cartoon-steps', 'cartoon-face'];
+const poseAtlases = ['cartoon-acting', 'cartoon-steps', 'cartoon-face', 'cartoon-descent'];
 for (const name of poseAtlases) {
   const image = new Image();
   image.src = '/assets/' + name + '.webp';
@@ -37,7 +37,7 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
   const [time, setTime] = useState(0);
   const played = useRef(false);
   const narration = useRef(null);
-  const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 6.6 : 3.8;
+  const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 5.9 : 3.8;
   useEffect(() => {
     if (paused || transitioning) return;
     let last = performance.now();
@@ -70,35 +70,42 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
   const outbound = mode === 'entrance';
   const returning = mode === 'return';
   const audience = mode === 'audience';
-  const route = outbound ? time : returning ? Math.max(0, 11.2 - time * 1.86) : 0;
-  const crossing = between(route, .95, 3.0);
-  const climbing = Math.max(0, Math.min(1, (route - 3.0) / 1.88));
-  const stairContact = (Math.floor(climbing * 5) + smooth((climbing * 5) % 1)) / 5;
+  const route = outbound ? time : 0;
+  const crossing = between(route, .95, 3);
+  const climbing = Math.max(0, Math.min(1, (route - 3) / 1.88));
+  const stairContact = p => (Math.floor(p * 4) + smooth((p * 4) % 1)) / 4;
   const onStage = between(route, 4.88, 5.5);
   const fetchRope = between(route, 9.6, 11.2);
-  const x = 14 + 17 * crossing + 15 * climbing + 16 * onStage + 27 * fetchRope;
-  const y = 77 - 15 * stairContact - onStage;
+  const backToStairs = between(time, 0, 1.65);
+  const descend = Math.max(0, Math.min(1, (time - 1.65) / 2));
+  const backToSeat = between(time, 3.65, 5.4);
+  const x = returning ? 89 - 43 * backToStairs - 15 * descend - 17 * backToSeat
+    : 14 + 17 * crossing + 15 * climbing + 16 * onStage + 27 * fetchRope;
+  const y = returning ? 61 + 16 * stairContact(descend)
+    : 77 - 15 * stairContact(climbing) - onStage;
   const watch = audience ? Math.sin(Math.PI * time / duration) : 0;
   const closeup = outbound ? between(time, 4.95, 5.65) * (1 - fetchRope) : 0;
   const following = outbound ? between(time, 1.25, 3.2) * (1 - between(time, 4.9, 5.65)) : 0;
-  const positionX = audience ? (variation % 2 ? -1 : 1) * 8 * watch : mix(14, -4, crossing) - 3 * following;
-  const walking = route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
-  const onStairs = route >= 3 && route < 4.88;
+  const positionX = audience ? (variation % 2 ? -1 : 1) * 8 * watch
+    : returning ? mix(0, 13, between(time, 2.8, 5.6)) : mix(14, -4, crossing) - 3 * following;
+  const walking = returning ? time < 1.65 || (time >= 3.65 && time < 5.4)
+    : route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
+  const onStairs = returning ? time >= 1.65 && time < 3.65 : route >= 3 && route < 4.88;
   const speakingTime = sound && narration.current && !narration.current.paused
     ? narration.current.currentTime : time - 5.65;
-  const step = Math.floor(time * (onStairs ? 9 : 11)) % 4;
+  const step = Math.floor(time * (onStairs ? 8 : 10)) % 4;
   let atlas = 'cartoon-acting';
-  let frame = route < .28 ? 0 : 1;
+  let frame = returning ? time < 5.65 ? 1 : 0 : route < .28 ? 0 : 1;
   if (walking || onStairs) {
-    atlas = 'cartoon-steps';
-    frame = (onStairs ? 4 : 0) + step;
-  } else if (route >= 4.88) {
+    atlas = returning ? 'cartoon-descent' : 'cartoon-steps';
+    frame = ((returning ? walking : onStairs) ? 4 : 0) + step;
+  } else if (!returning && route >= 4.88) {
     atlas = 'cartoon-face';
     frame = route < 5.65 ? 7 : speaking ? mouthForTime(speakingTime) : 5;
   }
   const stride = walking || onStairs ? Math.sin(time * 16) : 0;
   const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
-  const shot = audience ? 'zal' : transitioning ? 'parda' : route < .95 ? 'stol' : route < 3 ? 'kuzatuv' : onStairs ? 'zina' : 'sahna';
+  const shot = audience ? 'zal' : transitioning ? 'parda' : onStairs ? 'zina' : walking ? 'kuzatuv' : (returning || route < .95) ? 'stol' : 'sahna';
   const lockedCamera = transitioning || mode === 'switch';
 
   return <div className={'cartoon-show cartoon-' + mode} data-shot={shot}>
@@ -110,18 +117,23 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, tra
       '--focus-x': x + '%', '--focus-y': (y - 10) + '%',
     }}>
       <div className="cartoon-set" />
+      <div className="cartoon-stairs" aria-hidden="true"/>
+      <div className="cartoon-furniture cartoon-desk" aria-hidden="true"/>
+      <div className="cartoon-furniture cartoon-lamp" aria-hidden="true"/>
+      <div className="cartoon-furniture cartoon-chair" aria-hidden="true"/>
       <div className="cartoon-projection" aria-hidden="true">
         <strong>{slide?.title}</strong>
       </div>
-      {transitioning ? <div className="cartoon-proscenium">{children}</div> : <div className="cartoon-hanging-rope" aria-hidden="true"/>}
+      <div className="cartoon-proscenium">{children}</div>
+      {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
       {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" data-pose={atlas+'-'+frame} style={{
         '--atlas': 'url("/assets/'+atlas+'.webp")',
         left: x + '%', top: y + '%', '--frame-x': (frame % 4 * 100 / 3) + '%', '--frame-y': (frame > 3 ? 100 : 0) + '%',
-        '--step': (stride * 3) + 'px', '--lean': (stride * 3) + 'deg', '--facing': returning && (walking || onStairs) ? -1 : 1,
+        '--step': (stride * 3) + 'px', '--lean': (stride * 3) + 'deg',
       }} />}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: 9 }, (_, i) => <i key={i} style={{
-          '--seat-x': ((i + variation) % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
+          '--seat-x': (i % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
           '--beat': (2.15 + i % 4 * .37) + 's', '--delay': (-i * .34) + 's',
         }}/>)}
       </div>
