@@ -1,4 +1,3 @@
-import { paintCurtainGirl } from './curtainSprite';
 import { useLayoutEffect, useRef } from 'react';
 import { paintCurtainRope } from './curtainRope';
 import RivePresenter from './RivePresenter';
@@ -90,7 +89,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
     const close = reduced ? 135 : performance ? 650 : 1290;
     const hold = reduced ? 95 : performance ? 240 : 390;
     const open = reduced ? 135 : performance ? 590 : 1070;
-    host.current.dataset.renderer = reduced ? 'fabric' : character === 'Laylo' ? 'portrait' : 'rive';
+    host.current.dataset.renderer = reduced ? 'fabric' : 'rive';
     let raf;
     let start;
     let covered = false;
@@ -113,8 +112,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
       if (!reduced && ropeCanvas.current) {
         const motion = {travel,phase,turn,seconds,effort:.24+curl*.76};
-        if (character === 'Laylo') paintCurtainGirl(ropeCanvas.current,width,height,motion,performance);
-        else paintCurtainRope(ropeCanvas.current,puller.current,width,height,motion,performance);
+        paintCurtainRope(ropeCanvas.current,puller.current,width,height,motion,performance);
       }
       if (!covered && !closing) {
         covered = true;
@@ -134,7 +132,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
       <canvas className="curtain-fabric" ref={fabricCanvas} />
       {active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && <>
         <canvas className="curtain-rope" ref={ropeCanvas}/>
-        {character !== 'Laylo' && <div className="curtain-rive-puller" ref={puller}><RivePresenter character={character} clip="Pull"/></div>}
+        <div className="curtain-rive-puller" ref={puller}><RivePresenter character={character} clip="Pull"/></div>
       </>}
       <img className="curtain-medallion" src="/assets/badge-star.webp" alt="" />
     </div>

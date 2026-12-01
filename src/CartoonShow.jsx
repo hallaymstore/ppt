@@ -51,13 +51,7 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
   const [time, setTime] = useState(0);
   useEffect(() => {
     warmTheater(theme.venue);
-    if (theme.character !== 'Laylo') { warmPresenter().catch(console.error); return; }
-    const images = ['acting','steps','face','descent'].map(name => {
-      const image = new Image();
-      image.src = '/assets/cartoon-' + name + '.webp';
-      return image;
-    });
-    return () => { images.length = 0; };
+    warmPresenter(theme.character).catch(console.error);
   }, [theme.venue, theme.character]);
   const played = useRef(false);
   const narration = useRef(null);
@@ -156,11 +150,8 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
       {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
       {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" style={{
         left:x+'%',top:y+'%','--step':(stride*2)+'px','--lean':(stride*1.5)+'deg',
-      }}>{theme.character === 'Laylo' ?
-        <div className="laylo-portrait" data-laylo-pose={atlas+'-'+pose} style={{
-          backgroundImage:'url("/assets/cartoon-'+atlas+'.webp")',
-          backgroundPosition:(pose%4*100/3)+'% '+(pose>=4?100:0)+'%',
-        }}/> : <RivePresenter character={theme.character} clip={clip} paused={paused} facing={returning&&walking?-1:1}/>}</div>}
+      }}><RivePresenter character={theme.character} clip={theme.character==='Laylo'?atlas+'-'+pose:clip}
+        paused={paused} facing={theme.character!=='Laylo'&&returning&&walking?-1:1}/></div>}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: theme.venue === 'garden' ? 6 : theme.venue === 'academy' ? 8 : 9 }, (_, i) => <i key={i} style={{
           '--seat-x': (i % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),

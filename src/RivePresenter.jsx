@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import wasmUrl from '@rive-app/canvas/rive.wasm?url';
 
 let runtime;
-let file;
-export function warmPresenter() {
+const files = new Map();
+export function warmPresenter(character) {
   runtime ??= import('@rive-app/canvas').then(api => {
     api.RuntimeLoader.setWasmUrl(wasmUrl);
     return api;
   }).catch(error => { runtime = undefined; throw error; });
-  file ??= fetch('/assets/studio-presenters-v2.riv').then(response => {
+  const path = character === 'Laylo' ? '/assets/studio-laylo.riv' : '/assets/studio-presenters-v2.riv';
+  if (!files.has(path)) files.set(path, fetch(path).then(response => {
     if (!response.ok) throw new Error('Rive personaji yuklanmadi');
     return response.arrayBuffer();
-  }).catch(error => { file = undefined; throw error; });
-  return Promise.all([runtime, file]);
+  }).catch(error => { files.delete(path); throw error; }));
+  return Promise.all([runtime, files.get(path)]);
 }
 
 export default function RivePresenter({ character, clip, paused, facing = 1 }) {
@@ -26,7 +27,7 @@ export default function RivePresenter({ character, clip, paused, facing = 1 }) {
     let alive = true;
     let observer;
     setReady(false);
-    warmPresenter().then(([api, buffer]) => {
+    warmPresenter(character).then(([api, buffer]) => {
       if (!alive) return;
       const instance = new api.Rive({
         buffer,
