@@ -1,0 +1,26 @@
+.layer-editor {display:grid;gap:.75rem;border:1px solid #b1987066;border-radius:12px;padding:.8rem;background:#1a102b}
+.layer-tools {display:flex;flex-wrap:wrap;gap:.4rem}
+.layer-tools button {padding:.48rem .65rem;border:1px solid #9c7cbb;border-radius:6px;background:#392455;color:#fff1d5;font:inherit;cursor:pointer}
+.layer-tools button:disabled {opacity:.45;cursor:default}
+.layer-editor .layer-free {display:flex;gap:.5rem;align-items:center}
+.deck-editor .layer-free input,.deck-editor .layer-inspector input[type=color] {width:auto}
+.layer-preview {position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border:1px solid #bc975e;border-radius:8px;container-type:inline-size}
+.layer-preview-copy {position:absolute;left:5.4%;top:9%;right:5.4%;pointer-events:none;color:#fff2cf}
+.layer-preview-copy strong {font:900 5cqw/1.05 var(--studio-display,system-ui);text-transform:uppercase}
+.layer-preview-copy p {font-size:2.5cqw;margin:.6em 0}
+.layer-preview-copy span {display:block;font-size:2.2cqw;margin:.3em 0}
+.slide-layers {position:absolute;inset:0;z-index:6;container-type:inline-size;pointer-events:none;overflow:hidden}
+.slide-layer {position:absolute;display:grid;align-content:center;justify-items:center;overflow:hidden;font:750 var(--layer-size)/1.14 var(--studio-display,system-ui);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.slide-layers--editable button.slide-layer {padding:0;background:transparent;border:0;pointer-events:auto;cursor:grab;touch-action:none;font:750 var(--layer-size)/1.14 var(--studio-display,system-ui)}
+.slide-layers--editable button.slide-layer:active {cursor:grabbing}
+.slide-layers--editable button.layer-selected {outline:2px solid #ffe1a6;outline-offset:-2px}
+.layer-image {align-content:stretch}
+.layer-image img {height:100%;width:100%;object-fit:contain;pointer-events:none}
+.layer-star,.slide-layers--editable .layer-star {font-size:7cqw!important;line-height:1}
+.layer-shape {display:block;width:100%;height:100%;background:currentColor;position:absolute;inset:0}
+.layer-circle .layer-shape {border-radius:50%}
+.layer-inspector,.layer-sliders {display:grid;gap:.6rem}
+.layer-sliders {grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.layer-sliders output {color:#ffe1a6}
+.stage:has(.slide-layers):not(:has(.stage-content)) {min-height:0}
+@media(max-width:800px) {.stage:has(.slide-layers):not(:has(.stage-content)) {aspect-ratio:16/9;min-height:min(100dvh,56.25vw)}}

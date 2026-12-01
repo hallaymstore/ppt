@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import SlideLayerEditor, { cleanLayers } from './SlideLayers';
 import { fontOptions, presenters, studioTheme, velvetOptions, venues } from './studioTheme';
 
+const maxDeckBytes = 1_500_000;
 const storageKey = 'fiscal-custom-deck-v1';
 const newSlide = () => ({ title: '', lead: '', facts: [] });
 
@@ -17,6 +19,8 @@ function clean(input) {
         throw new Error((index + 1) + '-sahifa sarlavhasini kiriting.');
       }
       return {
+        layers: cleanLayers(slide.layers),
+        freeLayout: slide.freeLayout === true,
         title: slide.title.trim().slice(0, 140),
         lead: typeof slide.lead === 'string' ? slide.lead.trim().slice(0, 420) : '',
         facts: Array.isArray(slide.facts) ? slide.facts.filter(x => typeof x === 'string' && x.trim()).slice(0, 6).map(x => x.trim().slice(0, 240)) : [],
@@ -37,6 +41,7 @@ export function readDeck() {
 export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
   const [draft, setDraft] = useState(initial ?? { title: '', slides: [newSlide()] });
   const [selected, setSelected] = useState(0);
+  const [clipboard,setClipboard] = useState(null);
   const [error, setError] = useState('');
   const file = useRef(null);
   const slide = draft.slides[selected];
@@ -47,16 +52,21 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
   function updateSlide(fields) {
     setDraft(d => ({ ...d, slides: d.slides.map((s, i) => i === selected ? { ...s, ...fields } : s) }));
   }
+  function checkedDeck() {
+    const deck = clean(draft);
+    if (new Blob([JSON.stringify(deck,null,2)]).size > maxDeckBytes) throw new Error('Taqdimot 1,5 MB dan oshdi. Ayrim rasmlarni kichraytiring.');
+    return deck;
+  }
   function save() {
     try {
-      const deck = clean(draft);
+      const deck = checkedDeck();
       localStorage.setItem(storageKey, JSON.stringify(deck));
       onSave(deck);
     } catch (e) { setError(e.message); }
   }
   function download() {
     try {
-      const blob = new Blob([JSON.stringify(clean(draft), null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(checkedDeck(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = Object.assign(document.createElement('a'), { href: url, download: 'taqdimot.json' });
       link.click();
@@ -67,7 +77,7 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
     try {
-      if (selectedFile.size > 150000) throw new Error('JSON fayli 150 KB dan oshmasligi kerak.');
+      if (selectedFile.size > maxDeckBytes) throw new Error('JSON fayli 1,5 MB dan oshmasligi kerak.');
       setDraft(clean(JSON.parse(await selectedFile.text())));
       setSelected(0);
       setError('');
@@ -92,10 +102,6 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
           {venues.map(([key,name])=><option key={key} value={key}>{name}</option>)}
         </select></label>
       </div>
-      <div className="studio-preview studio-velvet" data-velvet={theme.velvet} data-font={theme.font}>
-        <strong>{slide.title || 'Slayd sarlavhasi'}</strong>
-        <span>{slide.lead || 'Izoh matni shu yerda ko‘rinadi.'}</span>
-      </div>
       <div className="deck-editor-tabs" aria-label="Sahifalar">
         {draft.slides.map((_,i)=><button key={i} type="button" aria-pressed={selected===i} onClick={()=>setSelected(i)}>{i+1}</button>)}
         <button type="button" disabled={draft.slides.length>=30} onClick={()=>{setSelected(draft.slides.length);setDraft({...draft,slides:[...draft.slides,newSlide()]});}}>+ Sahifa</button>
@@ -104,6 +110,7 @@ export default function DeckTemplate({ initial, onSave, onDemo, onClose }) {
       <label>Sarlavha <input value={slide.title} maxLength={140} onChange={e=>updateSlide({title:e.target.value})}/></label>
       <label>Qisqa izoh <textarea rows={2} value={slide.lead} maxLength={420} onChange={e=>updateSlide({lead:e.target.value})}/></label>
       <label>Asosiy fikrlar, har biri alohida qatorda <textarea rows={5} value={slide.facts.join('\n')} onChange={e=>updateSlide({facts:e.target.value.split('\n')})}/></label>
+      <SlideLayerEditor key={selected} slide={slide} onChange={updateSlide} theme={theme} clipboard={clipboard} onClipboard={setClipboard}/>
       {error&&<p role="alert">{error}</p>}
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={upload}/>
       <div className="deck-editor-actions">
