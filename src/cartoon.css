@@ -27,14 +27,19 @@
   transition:top .14s linear,left .14s linear,transform .14s linear;
 }
 .cartoon-audience { position:absolute; inset:auto 0 -4% 0; height:22%; z-index:3; display:flex; justify-content:space-around; align-items:flex-end; pointer-events:none; }
-.cartoon-audience i { position:relative; width:10%; height:75%; background:linear-gradient(#261a32,#100b19 67%); border-radius:62% 62% 14% 14%; box-shadow:inset 2px 2px 3px #bb8d7750; }
-.cartoon-audience i:nth-child(3n) { height:64%; background:linear-gradient(#342238,#100b19 72%); }
-.cartoon-audience b { position:absolute; bottom:64%; left:28%; width:45%; aspect-ratio:.84; border-radius:48% 48% 44% 44%; box-shadow:inset 1px 2px 3px #e4b68945; background:radial-gradient(at 36% 20%,#463043,#1c1225 70%); transform-origin:50% 89%; animation:cartoon-watch var(--beat) var(--delay) ease-in-out infinite alternate; }
+ .cartoon-audience i {
+  width:12%;height:100%;
+  background:url('/assets/cartoon-audience.webp') no-repeat var(--seat-x) bottom / 400% 100%;
+  filter:brightness(.68);
+  transform-origin:50% 100%;
+  animation:cartoon-watch var(--beat) var(--delay) ease-in-out infinite alternate;
+}
+.cartoon-audience i:nth-child(3n) { height:82%; filter:brightness(.58); }
 @keyframes cartoon-watch { to { transform:rotate(var(--sway)) translateY(-3%) } }
 .cartoon-caption { position:absolute; z-index:4; bottom:10%; left:50%; transform:translateX(-50%); margin:0; width:max-content; max-width:88%; text-align:center; background:#170e24eb; border:1px solid #eab775; box-shadow:0 4px 18px #0b0418aa; border-radius:12px; padding:.52em .85em; font-size:clamp(12px,2.2vw,32px); }
 .cartoon-skip { position:absolute; bottom:2%; right:2%; z-index:6; cursor:pointer; font-size:clamp(10px,1.05vw,14px); }
 @media(max-width:640px){.cartoon-controls{top:auto;bottom:7%;right:3%;}.cartoon-controls label span{display:none;}}
-@media(prefers-reduced-motion:reduce){.cartoon-camera,.cartoon-actor,.cartoon-show{animation:none;transition:none;}.cartoon-audience b{animation:none;}}
+@media(prefers-reduced-motion:reduce){.cartoon-camera,.cartoon-actor,.cartoon-show{animation:none;transition:none;}.cartoon-audience i{animation:none;}}
 @media print {.cartoon-show,.cartoon-controls{display:none;}}
 @media(min-width:1000px){
  .app:not(.presentation-mode) .presentation-shell { padding:8px 1%; }
@@ -56,3 +61,27 @@
 .deck-editor button:disabled { opacity:.5; }
 .brand > div { min-width:0; }
 .brand b { display:block; overflow:hidden; text-overflow:ellipsis; max-width:min(32vw,420px); white-space:nowrap; }
+.stage--custom-hub {
+  --template-accent:#e4a7ff;
+}
+.stage--custom-hub .stage-content {
+  display:flex; flex-direction:column; justify-content:center; min-width:0;
+}
+.stage--custom-hub .slide-intro { max-width:1050px; margin-bottom:clamp(10px,2vh,24px); }
+.stage--custom-hub .slide-intro h2 {font-size:clamp(25px,5vw,90px);line-height:1.02;letter-spacing:-.035em;margin:0 0 .25em;}
+.stage--custom-hub .slide-intro .eyebrow:empty{display:none;}
+.stage--custom-hub .slide-intro p{color:#f6e7fc;font-size:clamp(14px,1.65vw,27px);width:min(100%,66ch);line-height:1.38;}
+.stage--custom-hub .slide-intro h2::before {content:"";display:block;width:clamp(45px,9vw,136px);height:3px;margin-bottom:.35em;border-radius:20px;background:var(--template-accent);box-shadow:0 0 24px var(--template-accent);}
+.custom-facts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(7px,1.3vh,15px); margin-top:0; }
+.custom-facts[data-count="1"] { grid-template-columns:minmax(0,720px); }
+.custom-facts p {
+  display:flex;align-items:center;justify-content:flex-start;gap:.65em;min-height:0;
+  padding:clamp(8px,1.5vh,18px) clamp(10px,1.4vw,24px);line-height:1.28;
+  font-size:clamp(13px,1.45vw,24px);border-left:3px solid var(--template-accent);
+  background:linear-gradient(110deg,#522473ea,#251239f5); 
+}
+.custom-facts p::before{content:"";width:.45em;height:.45em;background:var(--template-accent);transform:rotate(45deg);flex:none;box-shadow:0 0 10px var(--template-accent);}
+@media(max-width:700px){
+ .stage--custom-hub .slide-intro h2{font-size:clamp(25px,8vw,48px);}
+ .custom-facts{grid-template-columns:1fr;}
+}

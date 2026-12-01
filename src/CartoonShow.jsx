@@ -29,6 +29,7 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
 export default function CartoonShow({ mode, variation, sound, paused, onComplete, onSkip }) {
   const [time, setTime] = useState(0);
   const played = useRef(false);
+  const narration = useRef(null);
   const duration = mode === 'entrance' ? 10.3 : mode === 'return' ? 5.3 : 3.8;
   useEffect(() => {
     if (paused) return;
@@ -51,7 +52,8 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
   const speaking = mode === 'entrance' && time >= 6.1;
   useEffect(() => {
     if (!speaking || !sound || paused) return;
-    const voice = new Audio('/assets/cartoon-voice.mp3');
+    const voice = narration.current;
+    if (!voice) return;
     voice.currentTime = Math.max(0, time - 6.1);
     voice.play().catch(() => {});
     return () => voice.pause();
@@ -94,11 +96,12 @@ export default function CartoonShow({ mode, variation, sound, paused, onComplete
       }} />}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: 9 }, (_, i) => <i key={i} style={{
-          '--seat': i, '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
+          '--seat-x': ((i + variation) % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
           '--beat': (2.15 + i % 4 * .37) + 's', '--delay': (-i * .34) + 's',
-        }}><b /></i>)}
+        }}/>)}
       </div>
     </div>
+    {mode === 'entrance' && <audio ref={narration} src="/assets/cartoon-girl-voice.mp3" preload="auto"/>}
     {subtitle && <p className="cartoon-caption" aria-live="polite">{subtitle}</p>}
     <button className="cartoon-skip" type="button" onClick={onSkip}>Kadrni o‘tkazish</button>
   </div>;
