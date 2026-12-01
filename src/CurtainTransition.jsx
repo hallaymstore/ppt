@@ -1,3 +1,4 @@
+import { paintCurtainGirl } from './curtainSprite';
 import { useLayoutEffect, useRef } from 'react';
 import { paintCurtainRope } from './curtainRope';
 import RivePresenter from './RivePresenter';
@@ -89,7 +90,7 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
     const close = reduced ? 135 : performance ? 650 : 1290;
     const hold = reduced ? 95 : performance ? 240 : 390;
     const open = reduced ? 135 : performance ? 590 : 1070;
-    host.current.dataset.renderer = reduced ? 'fabric' : 'rive';
+    host.current.dataset.renderer = reduced ? 'fabric' : character === 'Laylo' ? 'portrait' : 'rive';
     let raf;
     let start;
     let covered = false;
@@ -110,7 +111,11 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
       host.current.style.setProperty('--curtain-seal', phase === 'closed' ? '1' : '0');
       const { clientWidth: width, clientHeight: height } = host.current;
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
-      if (!reduced && ropeCanvas.current) paintCurtainRope(ropeCanvas.current,puller.current,width,height,{travel,turn,seconds,effort:.24+curl*.76},performance);
+      if (!reduced && ropeCanvas.current) {
+        const motion = {travel,phase,turn,seconds,effort:.24+curl*.76};
+        if (character === 'Laylo') paintCurtainGirl(ropeCanvas.current,width,height,motion,performance);
+        else paintCurtainRope(ropeCanvas.current,puller.current,width,height,motion,performance);
+      }
       if (!covered && !closing) {
         covered = true;
         callbacks.current.onCovered();
@@ -122,14 +127,14 @@ export default function CurtainTransition({ onCovered, onFinished, performance, 
     return () => {
       cancelAnimationFrame(raf);
     };
-  }, [performance, active]);
+  }, [performance, active, character]);
 
   return (
     <div className={active ? "curtain-show" : "curtain-show curtain-idle"} aria-hidden="true" ref={host}>
       <canvas className="curtain-fabric" ref={fabricCanvas} />
       {active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && <>
         <canvas className="curtain-rope" ref={ropeCanvas}/>
-        <div className="curtain-rive-puller" ref={puller}><RivePresenter character={character} clip="Pull"/></div>
+        {character !== 'Laylo' && <div className="curtain-rive-puller" ref={puller}><RivePresenter character={character} clip="Pull"/></div>}
       </>}
       <img className="curtain-medallion" src="/assets/badge-star.webp" alt="" />
     </div>

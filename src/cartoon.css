@@ -147,3 +147,7 @@
 .cartoon-show[data-venue=garden] .cartoon-audience i {
   background-image:url('/assets/studio-crowd-garden.webp');filter:brightness(.88);
 }
+.laylo-portrait {
+  height:100%;width:auto;aspect-ratio:176/256;margin:auto;
+  background-repeat:no-repeat;background-size:400% 200%;
+}

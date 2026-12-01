@@ -1,3 +1,4 @@
+import { mouthForTime } from './cartoonSpeech';
 import { useEffect, useRef, useState } from 'react';
 import './cartoon.css';
 import RivePresenter, { warmPresenter } from './RivePresenter';
@@ -48,7 +49,16 @@ export function StageControls({ duration, seconds, onDuration, paused, onPause, 
 
 export default function CartoonShow({ mode, variation, sound, paused, slide, theme, transitioning, onComplete, onSkip, children }) {
   const [time, setTime] = useState(0);
-  useEffect(() => { warmTheater(theme.venue); warmPresenter().catch(console.error); }, [theme.venue]);
+  useEffect(() => {
+    warmTheater(theme.venue);
+    if (theme.character !== 'Laylo') { warmPresenter().catch(console.error); return; }
+    const images = ['acting','steps','face','descent'].map(name => {
+      const image = new Image();
+      image.src = '/assets/cartoon-' + name + '.webp';
+      return image;
+    });
+    return () => { images.length = 0; };
+  }, [theme.venue, theme.character]);
   const played = useRef(false);
   const narration = useRef(null);
   const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 5.9 : 3.8;
@@ -110,6 +120,17 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
   const onStairs = returning ? time >= 1.65 && time < 3.65 : route >= 3 && route < 4.88;
   const clip = onStairs ? (returning ? 'Descend' : 'Climb') : walking ? 'Walk'
     : speaking ? 'Talk' : returning || route < .28 ? 'Sit' : route < .95 ? 'Rise' : 'Idle';
+  const step = Math.floor(time * (onStairs ? 8 : 10)) % 4;
+  let atlas = 'acting';
+  let pose = returning ? time < 5.65 ? 1 : 0 : route < .28 ? 0 : 1;
+  if (walking || onStairs) {
+    atlas = returning ? 'descent' : 'steps';
+    pose = ((returning ? walking : onStairs) ? 4 : 0) + step;
+  } else if (!returning && route >= 4.88) {
+    atlas = 'face';
+    const voice = narration.current;
+    pose = route < 5.65 ? 7 : speaking ? mouthForTime(voice && !voice.paused ? voice.currentTime : time - 5.65) : 5;
+  }
   const stride = walking || onStairs ? Math.sin(time * 16) : 0;
   const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
   const shot = audience ? 'zal' : transitioning ? 'parda' : onStairs ? 'zina' : walking ? 'kuzatuv' : (returning || route < .95) ? 'stol' : 'sahna';
@@ -135,7 +156,11 @@ export default function CartoonShow({ mode, variation, sound, paused, slide, the
       {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
       {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" style={{
         left:x+'%',top:y+'%','--step':(stride*2)+'px','--lean':(stride*1.5)+'deg',
-      }}><RivePresenter character={theme.character} clip={clip} paused={paused} facing={returning&&walking?-1:1}/></div>}
+      }}>{theme.character === 'Laylo' ?
+        <div className="laylo-portrait" data-laylo-pose={atlas+'-'+pose} style={{
+          backgroundImage:'url("/assets/cartoon-'+atlas+'.webp")',
+          backgroundPosition:(pose%4*100/3)+'% '+(pose>=4?100:0)+'%',
+        }}/> : <RivePresenter character={theme.character} clip={clip} paused={paused} facing={returning&&walking?-1:1}/>}</div>}
       <div className="cartoon-audience" aria-hidden="true">
         {Array.from({ length: theme.venue === 'garden' ? 6 : theme.venue === 'academy' ? 8 : 9 }, (_, i) => <i key={i} style={{
           '--seat-x': (i % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
