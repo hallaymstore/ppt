@@ -224,66 +224,6 @@
 .presentation-mode .slide-intro h2 { font-size: clamp(30px, 2.55vw, 49px); }
 .presentation-mode .slide-intro p { font-size: clamp(14px, 1.08vw, 19px); }
 
-/* A two-leaf physical velvet curtain closes before React changes slides. */
-.curtain-transition {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  overflow: hidden;
-  pointer-events: auto;
-}
-.curtain-leaf {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 51%;
-  background: #401155 url('/assets/curtain-panel.webp') center / 100% 100% no-repeat;
-  box-shadow: inset 0 0 20px #20052d;
-  will-change: transform;
-}
-.curtain-left {
-  left: 0;
-  transform: translateX(-102%);
-  border-right: 6px ridge #f5cf79;
-  filter: drop-shadow(8px 0 10px #1703218c);
-}
-.curtain-right {
-  right: 0;
-  transform: translateX(102%);
-  border-left: 6px ridge #f5cf79;
-  filter: drop-shadow(-8px 0 10px #1703218c);
-}
-.curtain-transition.closing .curtain-left { animation: closeLeft .47s cubic-bezier(.23,.76,.37,1) forwards; }
-.curtain-transition.closing .curtain-right { animation: closeRight .47s cubic-bezier(.23,.76,.37,1) forwards; }
-.curtain-transition.closed .curtain-leaf { transform: translateX(0); }
-.curtain-transition.opening .curtain-left { transform: translateX(0); animation: openLeft .49s cubic-bezier(.55,0,.77,.3) forwards; }
-.curtain-transition.opening .curtain-right { transform: translateX(0); animation: openRight .49s cubic-bezier(.55,0,.77,.3) forwards; }
-@keyframes closeLeft { to { transform: translateX(0); } }
-@keyframes closeRight { to { transform: translateX(0); } }
-@keyframes openLeft { to { transform: translateX(-102%); } }
-@keyframes openRight { to { transform: translateX(102%); } }
-.curtain-seal {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: 50%;
-  width: clamp(56px, 9%, 115px);
-  transform: translate(-50%, -50%) scale(.6);
-  opacity: 0;
-  filter: drop-shadow(0 0 19px #ffd27a);
-  pointer-events: none;
-}
-.curtain-seal img { display: block; width: 100%; height: auto; }
-.curtain-transition.closing .curtain-seal { animation: sealIn .3s .28s ease-out forwards; }
-.curtain-transition.closed .curtain-seal { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.curtain-transition.opening .curtain-seal { animation: sealOut .24s ease-in forwards; }
-@keyframes sealIn { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-@keyframes sealOut { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(.65); } }
-.performance-mode .curtain-transition.closing .curtain-leaf { animation-duration: .26s; }
-.performance-mode .curtain-transition.opening .curtain-leaf { animation-duration: .27s; }
-.performance-mode .curtain-transition.closing .curtain-seal { animation-delay: .15s; animation-duration: .12s; }
-.performance-mode .curtain-transition.opening .curtain-seal { animation-duration: .12s; }
-
 @media (max-width: 800px) {
   .stage-bg > img { object-fit: cover; object-position: center; }
   .stage-content, .presentation-mode .stage-content { position: relative; inset: auto; padding: 70px 22px 75px; }
@@ -298,8 +238,4 @@
   .stage-ornate .ornate-bl, .stage-ornate .ornate-br { bottom: 72px; }
   .stage-ornate .ornate-tl, .stage-ornate .ornate-bl { left: 4px; }
   .stage-ornate .ornate-tr, .stage-ornate .ornate-br { right: 4px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .curtain-transition.closing .curtain-leaf,
-  .curtain-transition.opening .curtain-leaf { animation-duration: .12s; }
 }
