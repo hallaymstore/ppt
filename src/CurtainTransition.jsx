@@ -84,6 +84,7 @@ export default function CurtainTransition({
   const fabricCanvas = useRef(null);
   const ropeCanvas = useRef(null);
   const puller = useRef(null);
+  const motionControl = useRef({});
   const callbacks = useRef({ onCovered, onFinished });
   callbacks.current = { onCovered, onFinished };
 
@@ -114,9 +115,9 @@ export default function CurtainTransition({
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const close = reduced ? 135 : performance ? 650 : 1290;
-    const hold = reduced ? 95 : performance ? 240 : 390;
-    const open = reduced ? 135 : performance ? 590 : 1070;
+    const close = reduced ? 135 : performance ? 1700 : 2200;
+    const hold = reduced ? 95 : performance ? 300 : 420;
+    const open = reduced ? 135 : performance ? 1800 : 2400;
     host.current.dataset.renderer = reduced ? 'fabric' : 'rig';
     let raf;
     let start;
@@ -129,17 +130,22 @@ export default function CurtainTransition({
       const phase = closing ? 'closing' : opening ? 'opening' : 'closed';
       const progress = closing ? clamp(elapsed / close) : clamp((elapsed - close - hold) / open);
       const pull = smooth(progress);
-      const stridePulse = Math.sin(pull * Math.PI * 4) * 0.025;
-      const travel = closing ? pull - stridePulse : opening ? 1 - pull + stridePulse : 1;
+      const travel = closing ? pull : opening ? 1 - pull : 1;
       const turn = phase === 'closed' ? smooth(clamp((elapsed - close) / hold)) : opening ? 1 : 0;
       const curl = phase === 'closed' || reduced ? 0 : Math.pow(Math.sin(progress * Math.PI), 1.25);
       const seconds = elapsed / 1000;
+      motionControl.current = {
+        action: 'pull_rope', paused: !closing && !opening,
+        facing: opening ? -1 : 1,
+        elapsedOverride: closing ? elapsed / 1000 : opening ? (elapsed-close-hold)/1000 : close/1000,
+        motionCycle: (closing || opening) ? pull * 4 : 4,
+      };
       host.current.dataset.phase = phase;
       host.current.style.setProperty('--curtain-seal', phase === 'closed' ? '1' : '0');
       const { clientWidth: width, clientHeight: height } = host.current;
       paintFabric(fabricCanvas.current, width, height, { travel, curl, seconds, phase });
       if (!reduced && ropeCanvas.current) {
-        const motion = { travel, phase, turn, seconds, effort: 0.24 + curl * 0.76 };
+        const motion = { travel, phase, turn, seconds, effort: 0.24 + curl * 0.76, facing: opening ? -1 : 1 };
         paintCurtainRope(ropeCanvas.current, puller.current, width, height, motion, performance, character);
       }
       if (!covered && !closing) {
@@ -162,7 +168,7 @@ export default function CurtainTransition({
         <>
           <canvas className="curtain-rope" ref={ropeCanvas} />
           <div className="curtain-rive-puller" ref={puller}>
-            <RiggedPresenter character={character} action="pull_rope" expression="focused" quality={performance ? 'low' : 'high'} />
+            <RiggedPresenter character={character} motionControl={motionControl} action="pull_rope" expression="focused" quality={performance ? 'low' : 'high'} />
           </div>
         </>
       )}

@@ -6,6 +6,7 @@ import {
   AUDIENCE_DURATION,
   ENTRANCE_DURATION,
   RETURN_DURATION,
+  SPEECH_START,
   evaluateDirectorAt,
   resolveCharacterCollisions,
 } from './engine/theatreDirector';
@@ -84,6 +85,7 @@ export default function CartoonShow({
   const [viseme, setViseme] = useState(0);
   const [subtitle, setSubtitle] = useState('');
   const [ttsStatus, setTtsStatus] = useState(null);
+  const [narrationSeconds, setNarrationSeconds] = useState(0);
   const played = useRef(false);
   const audioRef = useRef(null);
   const audioCtxRef = useRef(null);
@@ -96,7 +98,7 @@ export default function CartoonShow({
   const isPaused = paused || internalPaused;
   const env = getEnvironment(theme.venue);
   const qConfig = getQualityConfig(quality);
-  const duration = mode === 'entrance' ? ENTRANCE_DURATION : mode === 'return' ? RETURN_DURATION : AUDIENCE_DURATION;
+  const duration = mode === 'entrance' ? Math.max(ENTRANCE_DURATION, SPEECH_START + narrationSeconds) : mode === 'return' ? RETURN_DURATION : AUDIENCE_DURATION;
 
   useEffect(() => {
     preloadSceneBundle([
@@ -164,6 +166,7 @@ export default function CartoonShow({
       slideIndex,
     }).then((res) => {
       if (!alive) return;
+      setNarrationSeconds(Math.min(180, (res.durationMs || 0) / 1000 / (teacherConfig?.rate ?? 1)) + .3);
       if (res.browserSpeech) {
         visemeTimelineRef.current = buildVisemeTimeline([], res.text, res.durationMs);
         subtitleCuesRef.current = buildSubtitleCues(scriptText, [], res.durationMs);
@@ -204,7 +207,7 @@ export default function CartoonShow({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (isPaused || transitioning) {
+    if (isPaused || transitioning || !sound) {
       audio.pause();
       setViseme(0);
     } else if (director.speaking && sound && audio.src && audio.paused && !audio.ended) {
@@ -223,7 +226,7 @@ export default function CartoonShow({
       return;
     }
     const audio = audioRef.current;
-    const audioMs = audio && !audio.paused ? audio.currentTime * 1000 : (time - 10.8) * 1000;
+    const audioMs = audio && !audio.paused ? audio.currentTime * 1000 : (time - SPEECH_START) * 1000;
     let amp = 0;
     if (analyserRef.current) {
       const buf = new Uint8Array(analyserRef.current.frequencyBinCount);
@@ -256,6 +259,9 @@ export default function CartoonShow({
       expression: director.expression,
       speaking: director.speaking && !isPaused,
       viseme,
+      actionTime: director.actionTime,
+      actionDuration: director.actionDuration,
+      motionCycle: director.motionCycle,
     }];
     coPresenters.filter(c => c.character !== theme.character).forEach((c, idx) => {
       const sideX = idx % 2 === 0 ? 44 : 76;
@@ -279,6 +285,7 @@ export default function CartoonShow({
     played.current = false;
     speechStartedRef.current = false;
     setTime(0);
+    setNarrationSeconds(0);
     setInternalPaused(false);
     if (audioRef.current) {
       audioRef.current.pause();
@@ -291,6 +298,7 @@ export default function CartoonShow({
     <div
       className={`cartoon-show cartoon-${mode}`}
       data-shot={director.shot}
+      data-action={director.action}
       data-venue={theme.venue}
       style={{ '--stage-light': director.lightLevel }}
     >
@@ -347,14 +355,12 @@ export default function CartoonShow({
         </div>
 
         {!transitioning && (
-          <div
-            className={`cartoon-hanging-rope ${director.ropePull > 0.05 ? 'is-pulled' : ''}`}
-            style={{
-              right: env.ropeCssRight,
-              transform: `translateY(${director.ropePull * 14}px) rotate(${director.ropePull * 4}deg)`,
-            }}
-            aria-hidden="true"
-          />
+          <svg className="cartoon-live-rope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d={director.shot === 'parda'
+              ? `M ${env.ropeX} 11 Q ${env.ropeX} 30 ${director.x + 2} ${director.y - 17} l -1 4`
+              : `M ${env.ropeX} 11 L ${env.ropeX} 48`}
+              fill="none" stroke="#ffdc8a" strokeWidth=".22" />
+          </svg>
         )}
 
         {mode !== 'audience' && !lockedCamera && actors.map((actor) => (
@@ -370,7 +376,10 @@ export default function CartoonShow({
               expression={actor.expression}
               viseme={actor.viseme}
               speaking={actor.speaking}
-              paused={isPaused}
+              paused={isPaused || transitioning}
+              elapsedOverride={actor.actionTime ?? null}
+              duration={actor.actionDuration ?? 1}
+              motionCycle={actor.motionCycle ?? null}
               facing={actor.facing}
               quality={quality}
             />

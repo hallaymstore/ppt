@@ -151,3 +151,7 @@
   height:100%;width:auto;aspect-ratio:176/256;margin:auto;
   background-repeat:no-repeat;background-size:400% 200%;
 }
+
+/* Director is the single source of placement: no CSS lag after foot contact. */
+.cartoon-actor { transform:translate(-50%,-96%); transition:none; }
+.cartoon-live-rope { position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none; }

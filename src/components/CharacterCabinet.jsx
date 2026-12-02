@@ -30,7 +30,7 @@ export default function CharacterCabinet({
     <div className="studio-panel-stack">
       <div className="studio-section-head">
         <h4>Personajlar kabineti (4 ta original qahramon)</h4>
-        <small>Har biri mustaqil ovoz, mimika va 31 xil 60 FPS harakatga ega</small>
+        <small>4 personaj · ovoz va mimika · 20 kadrli yurish, zina va ip tortish</small>
       </div>
 
       <div className="char-grid-4">

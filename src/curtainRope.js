@@ -1,6 +1,6 @@
-const rightHandGrip = { Zebo: [.82, .41], Aziz: [.79, .41], Jasur: [.77, .39] };
+const rightHandGrip = { Laylo: [.60, .43], Zebo: [.63, .42], Aziz: [.61, .43], Jasur: [.62, .43] };
 
-export function paintCurtainRope(canvas, actor, width, height, { travel, turn, seconds, effort }, performance, character) {
+export function paintCurtainRope(canvas, actor, width, height, { travel, seconds, effort, facing = 1 }, performance, character) {
   if (!width || !height) return;
   const ratio = Math.min(devicePixelRatio, performance ? 1 : 1.5);
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -13,16 +13,16 @@ export function paintCurtainRope(canvas, actor, width, height, { travel, turn, s
   const edge = width * (.934 - .434 * travel);
   const size = Math.min(height * .61, width * .53, 296);
   const grip = rightHandGrip[character];
-  const actorWidth = size * (grip ? 150 / 210 : 300 / 370);
-  const x = edge - actorWidth * ((grip ? .98 : .79) - .48 * turn);
+  const actorWidth = size * (character === 'Laylo' ? 176 / 256 : 150 / 210);
+  const x = edge - actorWidth * .5;
   const y = height * .991 - size;
   if (actor) {
     actor.style.width = actorWidth + 'px';
     actor.style.height = size + 'px';
     actor.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
   }
-  const gripX = x + actorWidth * (grip?.[0] ?? .28);
-  const gripY = y + size * ((grip?.[1] ?? .51) + .016 * Math.sin(seconds * 9));
+  const gripX = x + actorWidth * (facing === 1 ? grip[0] : 1-grip[0]);
+  const gripY = y + size * (grip[1] + .008 * Math.sin(seconds * 7) * effort);
   ctx.beginPath();
   ctx.moveTo(edge,0);
   ctx.quadraticCurveTo((edge + gripX) * .5 + size * .12 * (1-effort), gripY*.51, gripX,gripY);

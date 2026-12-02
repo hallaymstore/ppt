@@ -1,3 +1,5 @@
+import { MOTION_CELL, sampleMotionFrame } from './motionFrames.js';
+
 // 60 FPS Modular Character Motion Engine for Laylo, Zebo, Aziz, and Jasur.
 // Combines hierarchical bone transforms, two-bone analytical IK, foot planting,
 // smooth exponential pose blending, secondary spring motion, eye blink/tracking,
@@ -315,7 +317,8 @@ export function evaluateTargetPose(action, t, duration = 1, options = {}) {
     case 'turn_right': {
       const s = smoothstep(prog);
       const sign = action === 'turn_left' ? -1 : 1;
-      p.scaleX = Math.cos(s * Math.PI) >= 0 ? Math.max(0.2, Math.cos(s * Math.PI)) : Math.min(-0.2, Math.cos(s * Math.PI));
+      // Switch view at mid-turn without flattening the portrait into a thin card.
+      p.scaleX = s < 0.5 ? 1 : -1;
       p.headRot = sign * Math.sin(s * Math.PI) * 0.18;
       break;
     }
@@ -512,7 +515,7 @@ export function evaluateTargetPose(action, t, duration = 1, options = {}) {
 export function blendPoses(current, target, dt, speed = 14) {
   const k = 1 - Math.exp(-speed * Math.min(dt, 0.1));
   const keys = [
-    'bodyX', 'bodyY', 'bodyRot', 'scaleX', 'scaleY',
+    'bodyX', 'bodyY', 'bodyRot', 'scaleY',
     'headRot', 'headX', 'headY',
     'upperArmL', 'forearmL', 'upperArmR', 'forearmR',
     'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR',
@@ -521,6 +524,7 @@ export function blendPoses(current, target, dt, speed = 14) {
   for (const key of keys) {
     current[key] = lerp(current[key], target[key], k);
   }
+  current.scaleX = target.scaleX;
   // Secondary spring physics for hair lag proportional to horizontal + rotational motion
   const force = -current.bodyRot * 18 - (target.bodyY - current.bodyY) * 0.8;
   current.hairVel = (current.hairVel + (force - current.hairLag * 42) * dt) * Math.exp(-6.5 * dt);
@@ -554,10 +558,10 @@ export function getRigAssetUrls(character) {
   } else {
     urls.push('hair_top', 'pose_idle', 'pose_happy');
   }
-  return Object.fromEntries(urls.map(name => [name, `${base}/${name}.webp`]));
+  return { ...Object.fromEntries(urls.map(name => [name, `${base}/${name}.webp`])), motion_atlas: `/assets/motion-v3/${key}.webp` };
 }
 
-export function drawRiggedCharacter(ctx, canvasW, canvasH, character, pose, textures, time, facing = 1, shadow = true) {
+export function drawRiggedCharacter(ctx, canvasW, canvasH, character, pose, textures, time, facing = 1, shadow = true, motionCycle = null) {
   const m = RIG_METRICS[character] || RIG_METRICS.Laylo;
   ctx.clearRect(0, 0, canvasW, canvasH);
 
@@ -579,6 +583,17 @@ export function drawRiggedCharacter(ctx, canvasW, canvasH, character, pose, text
   ctx.translate(originX, originY);
   ctx.scale(scale * facing * pose.scaleX, scale * pose.scaleY);
   ctx.translate(-m.anchor[0] + pose.bodyX, -m.anchor[1] + pose.bodyY);
+
+  // Authored in-betweens keep faces and silhouettes crisp: never dissolve
+  // two full bodies over each other. The stage supplies phase for foot contact.
+  if (pose.spriteBlend > 0.55 && textures.motion_atlas && ['walk', 'climb', 'descend', 'pull'].includes(pose.spriteMode)) {
+    const { row, frame } = sampleMotionFrame(pose.spriteMode, time, motionCycle);
+    ctx.drawImage(textures.motion_atlas,
+      frame * MOTION_CELL.width, row * MOTION_CELL.height, MOTION_CELL.width, MOTION_CELL.height,
+      0, 0, m.width, m.height);
+    ctx.restore();
+    return;
+  }
 
   // Hybrid sprite mode (smooth cross-dissolved side walk, climb, descend, pull, sit)
   if (pose.spriteBlend > 0.55) {
@@ -627,12 +642,8 @@ export function drawRiggedCharacter(ctx, canvasW, canvasH, character, pose, text
     ctx.rotate(pose.bodyRot);
     ctx.translate(-m.anchor[0], -m.anchor[1]);
     if (imgA) {
-      ctx.globalAlpha = 1 - blendAlpha * (imgB && imgB !== imgA ? 0.55 : 0);
-      ctx.drawImage(imgA, 0, 0, m.width, m.height);
-    }
-    if (imgB && imgB !== imgA && blendAlpha > 0.02) {
-      ctx.globalAlpha = blendAlpha;
-      ctx.drawImage(imgB, 0, 0, m.width, m.height);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(imgB && blendAlpha >= 0.5 ? imgB : imgA, 0, 0, m.width, m.height);
     }
     ctx.restore();
     ctx.restore();

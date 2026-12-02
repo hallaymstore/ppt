@@ -24,6 +24,7 @@ import CartoonShow, { StageControls } from './CartoonShow';
 import { SlideLayers } from './SlideLayers';
 import DeckTemplate, { readDeck } from './DeckTemplate';
 import RiggedPresenter from './components/RiggedPresenter';
+import MotionLab from './components/MotionLab';
 import CharacterCabinet from './components/CharacterCabinet';
 import VirtualTeacherPanel from './components/VirtualTeacherPanel';
 import ClassroomQuizOverlay from './components/ClassroomQuizOverlay';
@@ -286,6 +287,7 @@ function App() {
   const [teacherWarn, setTeacherWarn] = useState('');
   const [highlightedId, setHighlightedId] = useState(null);
   const [showClassroom, setShowClassroom] = useState(false);
+  const [motionLabOpen, setMotionLabOpen] = useState(false);
   const [classroomScore, setClassroomScore] = useState(0);
   const [playhead, setPlayhead] = useState(0);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
@@ -464,7 +466,7 @@ function App() {
     const to = Math.min(slides.length - 1, Math.max(0, typeof next === 'function' ? next(from) : next));
     if (to === from || curtainBusy.current) return;
     curtainBusy.current = true;
-    setTimeout(() => { curtainBusy.current = false; }, 3800);
+    setTimeout(() => { curtainBusy.current = false; }, 9000);
     if (!keepScene) setCartoon(null);
     clickSound();
     setCurtain({ to, performance, withReturn: keepScene });
@@ -548,6 +550,7 @@ function App() {
 
   useEffect(() => {
     const handler = e => {
+      if (motionLabOpen) return;
       if (editDeck || showProjectsModal || showClassroom) { if (e.key === 'Escape') { setEditDeck(false); setShowProjectsModal(false); setShowClassroom(false); } return; }
       const tag = e.target?.tagName?.toLowerCase();
       if (['input', 'textarea', 'select', 'button'].includes(tag)) return;
@@ -563,7 +566,7 @@ function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [slides.length, editDeck, showProjectsModal, showClassroom, toggleFullscreen]);
+  }, [slides.length, editDeck, showProjectsModal, showClassroom, motionLabOpen, toggleFullscreen]);
 
   useLayoutEffect(() => {
     if (!scene.current || performance) return;
@@ -1101,6 +1104,7 @@ function App() {
               <button type="button" onClick={() => startCartoon()}>
                 <Sparkles size={12} /> Teatr sahnasi
               </button>
+              <button type="button" onClick={() => setMotionLabOpen(true)}>Harakatlar</button>
               {teacher.question && (
                 <button type="button" onClick={() => setShowClassroom(true)}>
                   <HelpCircle size={12} /> Savol-Javob
@@ -1124,6 +1128,7 @@ function App() {
 
       {editDeck && <DeckTemplate initial={savedDeck} onSave={loadLegacyDeck} onDemo={() => loadLegacyDeck(null)} onClose={() => setEditDeck(false)} />}
 
+      {motionLabOpen && <MotionLab character={theme.character} quality={quality} onClose={() => setMotionLabOpen(false)} />}
       {showClassroom && teacher.question && (
         <ClassroomQuizOverlay
           question={teacher.question}

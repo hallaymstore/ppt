@@ -26,6 +26,8 @@ export default function RiggedPresenter({
   pointTarget = null,
   duration = 1,
   elapsedOverride = null,
+  motionCycle = null,
+  motionControl = null,
   className = '',
   style,
 }) {
@@ -34,16 +36,19 @@ export default function RiggedPresenter({
   const poseRef = useRef(createPoseState());
   const stateRef = useRef({
     character, action, expression, viseme, speaking, paused,
-    facing, quality, lookTarget, pointTarget, duration, elapsedOverride,
+    facing, quality, lookTarget, pointTarget, duration, elapsedOverride, motionCycle, motionControl,
   });
   stateRef.current = {
     character, action, expression, viseme, speaking, paused,
-    facing, quality, lookTarget, pointTarget, duration, elapsedOverride,
+    facing, quality, lookTarget, pointTarget, duration, elapsedOverride, motionCycle, motionControl,
   };
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    setReady(false);
+    texturesRef.current = {};
+    poseRef.current = createPoseState();
     const urlMap = getRigAssetUrls(character);
     const loaded = {};
     let hasCached = true;
@@ -76,6 +81,8 @@ export default function RiggedPresenter({
     let lastNow = performance.now();
     let localTime = 0;
     let lastDraw = 0;
+    let lastAction = null;
+    let frozenTime = 0;
 
     const renderFrame = (now) => {
       raf = requestAnimationFrame(renderFrame);
@@ -83,7 +90,7 @@ export default function RiggedPresenter({
         lastNow = now;
         return;
       }
-      const st = stateRef.current;
+      const st = { ...stateRef.current, ...stateRef.current.motionControl?.current };
       const q = getQualityConfig(st.quality);
       const minInterval = 1000 / q.targetFps;
       if (now - lastDraw < minInterval * 0.9) return;
@@ -91,9 +98,11 @@ export default function RiggedPresenter({
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
-      if (!st.paused) localTime += dt;
-
-      const t = st.elapsedOverride ?? localTime;
+      if (lastAction !== st.action) { localTime = 0; lastAction = st.action; }
+      else if (!st.paused) localTime += dt;
+      // Explicit timeline scrubbing is allowed while paused; free-running clocks freeze.
+      const t = st.elapsedOverride ?? (st.paused ? frozenTime : localTime);
+      frozenTime = t;
       const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
       const cw = canvas.clientWidth || 150;
       const ch = canvas.clientHeight || 210;
@@ -113,10 +122,11 @@ export default function RiggedPresenter({
         lookTarget: st.lookTarget,
         pointTarget: st.pointTarget,
       });
-      blendPoses(poseRef.current, target, st.paused ? 0.016 : dt, 15);
+      if (st.elapsedOverride !== null) poseRef.current = target;
+      else if (!st.paused || !lastDraw) blendPoses(poseRef.current, target, dt, 15);
       drawRiggedCharacter(
         ctx, cw, ch, st.character, poseRef.current,
-        texturesRef.current, t, st.facing, q.shadows
+        texturesRef.current, t, st.facing, q.shadows, st.motionCycle
       );
     };
 
