@@ -123,8 +123,8 @@
 .cartoon-desk { --prop:url('/assets/cartoon-desk.webp'); left:3.8%; top:63%; width:12.4%; height:15%; }
 .cartoon-chair { --prop:url('/assets/cartoon-chair.webp'); left:10.8%; top:58%; width:6.2%; height:20.6%; }
 .cartoon-lamp { --prop:url('/assets/cartoon-lamp.webp'); left:5.1%; top:52%; width:5.5%; height:12%; }
-.cartoon-actor { background:none; aspect-ratio:300/370; }
-.rive-presenter { display:block;width:100%;height:100%; }
+.cartoon-actor { background:none; aspect-ratio:150/210; }
+.rigged-presenter { display:block;width:100%;height:100%; }
 .cartoon-show[data-venue=academy] .cartoon-set { background-image:url('/assets/studio-academy.webp'); }
 .cartoon-show[data-venue=garden] .cartoon-set { background-image:url('/assets/studio-garden.webp'); }
 .cartoon-show[data-venue=academy] .cartoon-audience i { filter:brightness(.85) hue-rotate(53deg) saturate(.8); }

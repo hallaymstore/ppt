@@ -11,9 +11,9 @@
 .layer-preview-copy span {display:block;font-size:2.2cqw;margin:.3em 0}
 .slide-layers {position:absolute;inset:0;z-index:6;container-type:inline-size;pointer-events:none;overflow:hidden}
 .slide-layer {position:absolute;display:grid;align-content:center;justify-items:center;overflow:hidden;font:750 var(--layer-size)/1.14 var(--studio-display,system-ui);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
-.slide-layers--editable button.slide-layer {padding:0;background:transparent;border:0;pointer-events:auto;cursor:grab;touch-action:none;font:750 var(--layer-size)/1.14 var(--studio-display,system-ui)}
-.slide-layers--editable button.slide-layer:active {cursor:grabbing}
-.slide-layers--editable button.layer-selected {outline:2px solid #ffe1a6;outline-offset:-2px}
+.slide-layers--editable .slide-layer {padding:0;background:transparent;border:0;pointer-events:auto;cursor:grab;touch-action:none;font:750 var(--layer-size)/1.14 var(--studio-display,system-ui)}
+.slide-layers--editable .slide-layer:active {cursor:grabbing}
+.slide-layers--editable .layer-selected {outline:2px solid #ffe1a6;outline-offset:-2px}
 .layer-image {align-content:stretch}
 .layer-image img {height:100%;width:100%;object-fit:contain;pointer-events:none}
 .layer-star,.slide-layers--editable .layer-star {font-size:7cqw!important;line-height:1}

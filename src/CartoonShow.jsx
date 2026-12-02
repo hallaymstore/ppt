@@ -1,175 +1,417 @@
-import { mouthForTime } from './cartoonSpeech';
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './cartoon.css';
-import RivePresenter, { warmPresenter } from './RivePresenter';
+import RiggedPresenter, { warmRiggedCharacter } from './components/RiggedPresenter';
+import { getEnvironment } from './engine/environments';
+import {
+  AUDIENCE_DURATION,
+  ENTRANCE_DURATION,
+  RETURN_DURATION,
+  evaluateDirectorAt,
+  resolveCharacterCollisions,
+} from './engine/theatreDirector';
+import { getQualityConfig, preloadSceneBundle } from './engine/assetPipeline';
+import { buildSubtitleCues, buildVisemeTimeline, subtitleAtTime, visemeAtTime } from './engine/lipSync';
+import { playWebSpeechFallback, synthesizeUzbekSpeech } from './engine/uzbekTts';
+import { DEFAULT_VOICE_BY_CHARACTER } from './engine/virtualTeacherData';
 import { presenters, venues } from './studioTheme';
 
-const stagedAssets = [];
-function warmTheater(venue) {
-  const backdrop = venue === 'theater' ? 'cartoon-theater-set' : 'studio-' + venue;
-  const crowd = venue === 'theater' ? 'cartoon-audience' : 'studio-crowd-' + venue;
-  for (const name of [backdrop, crowd, 'cartoon-stairs', 'cartoon-desk', 'cartoon-chair', 'cartoon-lamp']) {
-    if (stagedAssets.some(image => image.src.endsWith('/' + name + '.webp'))) continue;
-    const image = new Image();
-    image.src = '/assets/' + name + '.webp';
-    stagedAssets.push(image);
-  }
-}
-
-const spokenLine = 'Tushunarli bo‘ldimi? Unda keyingi sahifani birga ko‘raylik!';
 const reactions = ['Qanday fikrdasiz?', 'Bu qismi tushunarlimi?', 'Birgalikda eslab qolamiz!'];
-const smooth = t => t * t * (3 - 2 * t);
-const between = (x, a, b) => smooth(Math.max(0, Math.min(1, (x - a) / (b - a))));
-const mix = (a, b, t) => a + (b - a) * t;
 
-export function StageControls({ duration, seconds, onDuration, paused, onPause, onPreview, voice, onVoice, theme, onTheme }) {
-  return <div className="cartoon-controls" aria-label="Multfilm rejimi">
-    <label>
-      <span>🎬 Multfilm</span>
-      <select aria-label="Multfilm davomiyligi" value={duration} onChange={e => onDuration(Number(e.target.value))}>
-        <option value={0}>Qo‘lda</option>
-        <option value={90}>90 soniya</option>
-        <option value={120}>120 soniya</option>
-      </select>
-    </label>
-    <label><select aria-label="Sahna qahramoni" value={theme.character} onChange={e=>onTheme({character:e.target.value})}>
-      {presenters.map(name=><option key={name}>{name}</option>)}
-    </select></label>
-    <label><select aria-label="Sahna muhiti" value={theme.venue} onChange={e=>onTheme({venue:e.target.value})}>
-      {venues.map(([key,name])=><option key={key} value={key}>{name}</option>)}
-    </select></label>
-    {duration > 0 && <>
-      <span className="cartoon-countdown" aria-label="Qolgan vaqt">{Math.max(0,duration-seconds)} s</span>
-      <button type="button" onClick={onPause}>{paused ? 'Davom etish' : 'Pauza'}</button>
-      <button type="button" aria-pressed={voice} onClick={onVoice}>{voice ? 'Ovoz yoqilgan' : 'Ovoz o‘chiq'}</button>
-      {onPreview && <button type="button" onClick={onPreview}>Keyingi sahna</button>}
-    </>}
-  </div>;
+export function StageControls({
+  duration,
+  seconds,
+  onDuration,
+  paused,
+  onPause,
+  onPreview,
+  voice,
+  onVoice,
+  theme,
+  onTheme,
+}) {
+  return (
+    <div className="cartoon-controls" aria-label="Multfilm rejimi">
+      <label>
+        <span>🎬 Multfilm</span>
+        <select aria-label="Multfilm davomiyligi" value={duration} onChange={e => onDuration(Number(e.target.value))}>
+          <option value={0}>Qo‘lda</option>
+          <option value={90}>90 soniya</option>
+          <option value={120}>120 soniya</option>
+        </select>
+      </label>
+      <label>
+        <select aria-label="Sahna qahramoni" value={theme.character} onChange={e => onTheme({ character: e.target.value })}>
+          {presenters.map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <select aria-label="Sahna muhiti" value={theme.venue} onChange={e => onTheme({ venue: e.target.value })}>
+          {venues.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </label>
+      {duration > 0 && (
+        <>
+          <span className="cartoon-countdown" aria-label="Qolgan vaqt">{Math.max(0, duration - seconds)} s</span>
+          <button type="button" onClick={onPause}>{paused ? 'Davom etish' : 'Pauza'}</button>
+          <button type="button" aria-pressed={voice} onClick={onVoice}>{voice ? 'Ovoz yoqilgan' : 'Ovoz o‘chiq'}</button>
+          {onPreview && <button type="button" onClick={onPreview}>Keyingi sahna</button>}
+        </>
+      )}
+    </div>
+  );
 }
 
-export default function CartoonShow({ mode, variation, sound, paused, slide, theme, transitioning, onComplete, onSkip, children }) {
+export default function CartoonShow({
+  mode = 'entrance',
+  variation = 0,
+  sound = true,
+  paused = false,
+  slide,
+  slideIndex = 0,
+  theme,
+  transitioning = false,
+  quality = 'high',
+  coPresenters = [],
+  teacherConfig = null,
+  onComplete,
+  onSkip,
+  onTogglePause,
+  onReplay,
+  children,
+}) {
   const [time, setTime] = useState(0);
-  useEffect(() => {
-    warmTheater(theme.venue);
-    warmPresenter(theme.character).catch(console.error);
-  }, [theme.venue, theme.character]);
+  const [internalPaused, setInternalPaused] = useState(false);
+  const [viseme, setViseme] = useState(0);
+  const [subtitle, setSubtitle] = useState('');
+  const [ttsStatus, setTtsStatus] = useState(null);
   const played = useRef(false);
-  const narration = useRef(null);
-  const duration = mode === 'entrance' ? 11.2 : mode === 'return' ? 5.9 : 3.8;
+  const audioRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const visemeTimelineRef = useRef([]);
+  const subtitleCuesRef = useRef([]);
+  const speechStartedRef = useRef(false);
+  const stopWebSpeechRef = useRef(null);
+
+  const isPaused = paused || internalPaused;
+  const env = getEnvironment(theme.venue);
+  const qConfig = getQualityConfig(quality);
+  const duration = mode === 'entrance' ? ENTRANCE_DURATION : mode === 'return' ? RETURN_DURATION : AUDIENCE_DURATION;
+
   useEffect(() => {
-    if (paused || transitioning) return;
+    preloadSceneBundle([
+      env.backdrop,
+      env.audienceSprite,
+      '/assets/cartoon-stairs.webp',
+      '/assets/cartoon-desk.webp',
+      '/assets/cartoon-chair.webp',
+      '/assets/cartoon-lamp.webp',
+      '/assets/curtain-panel.webp',
+    ]);
+    warmRiggedCharacter(theme.character).catch(() => {});
+    coPresenters.forEach(c => warmRiggedCharacter(c.character).catch(() => {}));
+  }, [env.backdrop, env.audienceSprite, theme.character, coPresenters]);
+
+  // 60 FPS delta-time animation loop (with 30 FPS throttle on Low quality)
+  useEffect(() => {
+    if (isPaused || transitioning) return;
+    let raf = 0;
     let last = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      const delta = (now - last) / 1000;
+    let lastTick = 0;
+    const minStep = 1000 / qConfig.targetFps;
+
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) {
+        last = now;
+        return;
+      }
+      if (now - lastTick < minStep * 0.85) return;
+      lastTick = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
-      if (!document.hidden) setTime(t => Math.min(duration, t + delta));
-    }, 56);
-    return () => clearInterval(timer);
-  }, [duration, paused, transitioning]);
+      setTime(t => Math.min(duration, t + dt));
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [duration, isPaused, transitioning, qConfig.targetFps]);
+
   useEffect(() => {
     if (mode !== 'switch' && time >= duration && !played.current) {
       played.current = true;
-      onComplete();
+      onComplete?.();
     }
   }, [duration, mode, time, onComplete]);
 
-  const speaking = mode === 'entrance' && time >= 5.65 && time < 9.6 && !transitioning;
+  const director = useMemo(
+    () => evaluateDirectorAt(time, theme.venue, mode, variation),
+    [time, theme.venue, mode, variation]
+  );
+
+  // Trigger real Uzbek Neural TTS narration when character reaches stage center (step 14)
   useEffect(() => {
-    if (!speaking || !sound || paused) return;
-    const voice = narration.current;
-    if (!voice) return;
-    voice.currentTime = Math.max(0, time - 5.65);
-    voice.play().catch(() => {});
-    return () => voice.pause();
-    // Play the dialogue once per cue, and resume at the current frame after a pause.
-  }, [speaking, sound, paused]);
+    if (mode !== 'entrance' || !director.speaking || !sound || speechStartedRef.current) return;
+    speechStartedRef.current = true;
+    const scriptText = teacherConfig?.narrationScript || slide?.note || slide?.lead || 'Tushunarli bo‘ldimi? Keling davom etamiz!';
+    const voiceId = teacherConfig?.voiceId || DEFAULT_VOICE_BY_CHARACTER[theme.character] || 'uz-UZ-MadinaNeural';
 
-  const outbound = mode === 'entrance';
-  const returning = mode === 'return';
-  const audience = mode === 'audience';
-  const route = outbound ? time : 0;
-  const crossing = between(route, .95, 3);
-  const climbing = Math.max(0, Math.min(1, (route - 3) / 1.88));
-  const stairContact = p => (Math.floor(p * 4) + smooth((p * 4) % 1)) / 4;
-  const onStage = between(route, 4.88, 5.5);
-  const fetchRope = between(route, 9.6, 11.2);
-  const backToStairs = between(time, 0, 1.65);
-  const descend = Math.max(0, Math.min(1, (time - 1.65) / 2));
-  const backToSeat = between(time, 3.65, 5.4);
-  const stairBase = theme.venue === 'garden' ? 15.5 : 31;
-  const stairTop = theme.venue === 'garden' ? 27 : 46;
-  const curtainSide = theme.venue === 'academy' ? 81 : 89;
-  const x = returning ? mix(curtainSide,stairTop,backToStairs) - (stairTop-stairBase)*descend - (stairBase-14)*backToSeat
-    : 14 + (stairBase-14)*crossing + (stairTop-stairBase)*climbing + (62-stairTop)*onStage + (curtainSide-62)*fetchRope;
-  const y = returning ? 61 + 16 * stairContact(descend)
-    : 77 - 15 * stairContact(climbing) - onStage;
-  const watch = audience ? Math.sin(Math.PI * time / duration) : 0;
-  const closeup = outbound ? between(time, 4.95, 5.65) * (1 - fetchRope) : 0;
-  const following = outbound ? between(time, 1.25, 3.2) * (1 - between(time, 4.9, 5.65)) : 0;
-  const positionX = audience ? (variation % 2 ? -1 : 1) * 8 * watch
-    : returning ? mix(0, 13, between(time, 2.8, 5.6)) : mix(14, -4, crossing) - 3 * following;
-  const walking = returning ? time < 1.65 || (time >= 3.65 && time < 5.4)
-    : route >= .95 && (route < 3 || (route >= 4.88 && route < 5.45) || route >= 9.6);
-  const onStairs = returning ? time >= 1.65 && time < 3.65 : route >= 3 && route < 4.88;
+    let alive = true;
+    synthesizeUzbekSpeech({
+      text: scriptText,
+      voiceId,
+      rate: teacherConfig?.rate ?? 1,
+      pitch: teacherConfig?.pitch ?? 0,
+      slideIndex,
+    }).then((res) => {
+      if (!alive) return;
+      if (res.browserSpeech) {
+        visemeTimelineRef.current = buildVisemeTimeline([], res.text, res.durationMs);
+        subtitleCuesRef.current = buildSubtitleCues(scriptText, [], res.durationMs);
+        stopWebSpeechRef.current = playWebSpeechFallback({
+          text: res.text,
+          voice: res.voice,
+          rate: res.rate,
+          onEnd: () => setViseme(0),
+        });
+        return;
+      }
+      visemeTimelineRef.current = buildVisemeTimeline(res.words, scriptText, res.durationMs);
+      subtitleCuesRef.current = buildSubtitleCues(scriptText, res.words, res.durationMs);
+      const audio = audioRef.current;
+      if (audio) {
+        audio.src = res.audioUrl;
+        audio.playbackRate = teacherConfig?.rate ?? 1;
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
+    }).catch((err) => {
+      if (!alive) return;
+      setTtsStatus(err.message);
+      // Fallback to bundled Uzbek sample audio while keeping honest status
+      const audio = audioRef.current;
+      if (audio) {
+        audio.src = (theme.character === 'Aziz' || theme.character === 'Jasur')
+          ? '/assets/studio-boy-voice.mp3'
+          : '/assets/cartoon-girl-voice.mp3';
+        audio.play().catch(() => {});
+      }
+    });
 
-  const step = Math.floor(time * (onStairs ? 8 : 10)) % 4;
-  let atlas = 'acting';
-  let pose = returning ? time < 5.65 ? 1 : 0 : route < .28 ? 0 : 1;
-  if (walking || onStairs) {
-    atlas = returning ? 'descent' : 'steps';
-    pose = ((returning ? walking : onStairs) ? 4 : 0) + step;
-  } else if (!returning && route >= 4.88) {
-    atlas = 'face';
-    const voice = narration.current;
-    pose = route < 5.65 ? 7 : speaking ? mouthForTime(voice && !voice.paused ? voice.currentTime : time - 5.65) : 5;
-  }
-  const voice = narration.current;
-  const mouth = speaking ? mouthForTime(voice && !voice.paused ? voice.currentTime : time - 5.65) : 0;
-  let actorClip = 'Idle';
-  if (onStairs) actorClip = (returning ? 'Descend' : 'Climb') + (step % 2);
-  else if (walking) actorClip = 'Walk' + step;
-  else if (returning) actorClip = time >= 5.65 ? 'Sit' : 'Rise';
-  else if (route < .28) actorClip = 'Sit';
-  else if (route < .95) actorClip = 'Rise';
-  else if (speaking && mouth > 0) actorClip = 'Talk';
+    return () => { alive = false; };
+  }, [mode, director.speaking, sound, teacherConfig, slide, slideIndex, theme.character]);
 
-  const stride = walking || onStairs ? Math.sin(time * 16) : 0;
-  const subtitle = speaking ? spokenLine : audience && time > 1.1 ? reactions[variation % reactions.length] : '';
-  const shot = audience ? 'zal' : transitioning ? 'parda' : onStairs ? 'zina' : walking ? 'kuzatuv' : (returning || route < .95) ? 'stol' : 'sahna';
+  // Sync audio pause/resume & live viseme + subtitle tracking
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPaused || transitioning) {
+      audio.pause();
+      setViseme(0);
+    } else if (director.speaking && sound && audio.src && audio.paused && !audio.ended) {
+      audio.play().catch(() => {});
+    }
+  }, [isPaused, transitioning, director.speaking, sound]);
+
+  useEffect(() => {
+    if (!director.speaking || isPaused) {
+      setViseme(0);
+      if (mode === 'audience' && time > 1.1) {
+        setSubtitle(reactions[variation % reactions.length]);
+      } else if (!director.speaking) {
+        setSubtitle('');
+      }
+      return;
+    }
+    const audio = audioRef.current;
+    const audioMs = audio && !audio.paused ? audio.currentTime * 1000 : (time - 10.8) * 1000;
+    let amp = 0;
+    if (analyserRef.current) {
+      const buf = new Uint8Array(analyserRef.current.frequencyBinCount);
+      analyserRef.current.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += Math.abs(buf[i] - 128);
+      amp = sum / (buf.length * 42);
+    }
+    const v = audio?.ended ? 0 : visemeAtTime(visemeTimelineRef.current, audioMs, amp);
+    setViseme(v);
+    const sub = subtitleAtTime(subtitleCuesRef.current, audioMs);
+    if (sub) setSubtitle(sub);
+  }, [time, director.speaking, isPaused, mode, variation]);
+
+  useEffect(() => {
+    return () => {
+      stopWebSpeechRef.current?.();
+      try { audioCtxRef.current?.close(); } catch {}
+    };
+  }, []);
+
+  const actors = useMemo(() => {
+    const list = [{
+      id: 'primary',
+      character: theme.character,
+      x: director.x,
+      y: director.y,
+      facing: director.facing,
+      action: director.action,
+      expression: director.expression,
+      speaking: director.speaking && !isPaused,
+      viseme,
+    }];
+    coPresenters.filter(c => c.character !== theme.character).forEach((c, idx) => {
+      const sideX = idx % 2 === 0 ? 44 : 76;
+      list.push({
+        id: c.id || c.character,
+        character: c.character,
+        x: sideX,
+        y: env.stairs.stageY,
+        facing: sideX < director.x ? 1 : -1,
+        action: director.applause ? 'clap' : director.speaking ? 'listening' : 'idle',
+        expression: 'smile',
+        speaking: false,
+        viseme: 0,
+      });
+    });
+    return resolveCharacterCollisions(list, 11);
+  }, [theme.character, director, isPaused, viseme, coPresenters, env.stairs.stageY]);
+
   const lockedCamera = transitioning || mode === 'switch';
+  const replayShow = () => {
+    played.current = false;
+    speechStartedRef.current = false;
+    setTime(0);
+    setInternalPaused(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    onReplay?.();
+  };
 
-  return <div className={'cartoon-show cartoon-' + mode} data-shot={shot} data-venue={theme.venue}>
-    <div className="cartoon-camera" style={{
-      '--camera-x': (lockedCamera ? 0 : positionX) + '%',
-      '--camera-y': (lockedCamera ? 0 : 2 * following + 2 * closeup - 8 * watch) + '%',
-      '--camera-scale': lockedCamera ? 1 : 1.12 + .33 * closeup + .18 * watch + .09 * following,
-      '--camera-angle': (lockedCamera ? 0 : (variation % 2 ? 1 : -1) * 9 * following) + 'deg',
-      '--focus-x': x + '%', '--focus-y': (y - 10) + '%',
-    }}>
-      <div className="cartoon-set" />
-      <div className="cartoon-stairs" aria-hidden="true"/>
-      <div className="cartoon-furniture cartoon-desk" aria-hidden="true"/>
-      <div className="cartoon-furniture cartoon-lamp" aria-hidden="true"/>
-      <div className="cartoon-furniture cartoon-chair" aria-hidden="true"/>
-      <div className="cartoon-projection" aria-hidden="true">
-        <strong>{slide?.title}</strong>
+  return (
+    <div
+      className={`cartoon-show cartoon-${mode}`}
+      data-shot={director.shot}
+      data-venue={theme.venue}
+      style={{ '--stage-light': director.lightLevel }}
+    >
+      <div
+        className="cartoon-camera"
+        style={{
+          '--camera-x': (lockedCamera ? 0 : director.cameraX) + '%',
+          '--camera-y': (lockedCamera ? 0 : director.cameraY) + '%',
+          '--camera-scale': lockedCamera ? 1 : director.cameraScale,
+          '--camera-angle': (lockedCamera ? 0 : director.cameraAngle) + 'deg',
+          '--focus-x': director.x + '%',
+          '--focus-y': (director.y - 10) + '%',
+        }}
+      >
+        <div className="cartoon-set" style={{ backgroundImage: `url('${env.backdrop}')` }} />
+        <div
+          className="cartoon-stage-lighting"
+          style={{
+            opacity: director.lightLevel,
+            background: `radial-gradient(circle at ${env.lighting.spotX} ${env.lighting.spotY}, ${env.lighting.spotColor}, transparent 60%)`,
+          }}
+        />
+        {env.stairs.hasStairs && (
+          <div
+            className="cartoon-stairs"
+            style={{
+              left: env.stairs.styleLeft,
+              top: env.stairs.styleTop,
+              width: env.stairs.styleWidth,
+              height: env.stairs.styleHeight,
+            }}
+            aria-hidden="true"
+          />
+        )}
+        {env.furniture.showDesk && <div className="cartoon-furniture cartoon-desk" aria-hidden="true" />}
+        {env.furniture.showLamp && <div className="cartoon-furniture cartoon-lamp" aria-hidden="true" />}
+        {env.furniture.showChair && <div className="cartoon-furniture cartoon-chair" aria-hidden="true" />}
+
+        <div className="cartoon-projection" style={env.projection} aria-hidden="true">
+          <strong>{slide?.title}</strong>
+        </div>
+
+        {/* Proscenium frame keeps curtains strictly inside stage boundaries */}
+        <div
+          className="cartoon-proscenium"
+          style={{
+            ...env.proscenium,
+            filter: env.curtainHue !== 'none' ? env.curtainHue : undefined,
+          }}
+        >
+          {!transitioning && React.isValidElement(children)
+            ? React.cloneElement(children, { externalTravel: director.curtainTravel })
+            : children}
+        </div>
+
+        {!transitioning && (
+          <div
+            className={`cartoon-hanging-rope ${director.ropePull > 0.05 ? 'is-pulled' : ''}`}
+            style={{
+              right: env.ropeCssRight,
+              transform: `translateY(${director.ropePull * 14}px) rotate(${director.ropePull * 4}deg)`,
+            }}
+            aria-hidden="true"
+          />
+        )}
+
+        {mode !== 'audience' && !lockedCamera && actors.map((actor) => (
+          <div
+            key={actor.id}
+            className="cartoon-actor"
+            aria-hidden="true"
+            style={{ left: actor.x + '%', top: actor.y + '%' }}
+          >
+            <RiggedPresenter
+              character={actor.character}
+              action={actor.action}
+              expression={actor.expression}
+              viseme={actor.viseme}
+              speaking={actor.speaking}
+              paused={isPaused}
+              facing={actor.facing}
+              quality={quality}
+            />
+          </div>
+        ))}
+
+        <div className={`cartoon-audience ${director.applause ? 'is-applauding' : ''}`} aria-hidden="true">
+          {Array.from({ length: env.audienceCount }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                backgroundImage: `url('${env.audienceSprite}')`,
+                '--seat-x': (i % 4 * 100 / 3) + '%',
+                '--sway': director.applause ? (i % 2 ? '-7deg' : '7deg') : i % 3 === variation % 3 ? '5deg' : (i % 2 ? '-2deg' : '2deg'),
+                '--beat': (director.applause ? 0.45 : 2.15 + (i % 4) * 0.37) + 's',
+                '--delay': (-i * 0.34) + 's',
+              }}
+            />
+          ))}
+        </div>
       </div>
-      <div className="cartoon-proscenium">{children}</div>
-      {!transitioning&&<div className="cartoon-hanging-rope" aria-hidden="true"/>}
-      {!audience && !lockedCamera && <div className="cartoon-actor" aria-hidden="true" style={{
-        left:x+'%',top:y+'%','--step':(stride*2)+'px','--lean':(stride*1.5)+'deg',
-      }}><RivePresenter character={theme.character} clip={theme.character==='Laylo'?atlas+'-'+pose:actorClip}
-        paused={paused} facing={theme.character!=='Laylo'&&returning&&walking?-1:1}/></div>}
-      <div className="cartoon-audience" aria-hidden="true">
-        {Array.from({ length: theme.venue === 'garden' ? 6 : theme.venue === 'academy' ? 8 : 9 }, (_, i) => <i key={i} style={{
-          '--seat-x': (i % 4 * 100 / 3) + '%', '--sway': i % 3 === variation % 3 ? '6deg' : (i % 2 ? '-2deg' : '2deg'),
-          '--beat': (2.15 + i % 4 * .37) + 's', '--delay': (-i * .34) + 's',
-        }}/>)}
-      </div>
+
+      <audio
+        ref={audioRef}
+        preload="auto"
+        onEnded={() => setViseme(0)}
+      />
+
+      {subtitle && <p className="cartoon-caption" aria-live="polite">{subtitle}</p>}
+      {ttsStatus && <p className="cartoon-tts-warn" role="status">{ttsStatus}</p>}
+
+      {!transitioning && (
+        <div className="cartoon-director-hud">
+          <span className="director-step-pill">{director.stepLabel}</span>
+          <button type="button" onClick={() => { setInternalPaused(p => !p); onTogglePause?.(); }}>
+            {isPaused ? 'Davom' : 'Pauza'}
+          </button>
+          <button type="button" onClick={replayShow}>Qayta</button>
+          <button type="button" onClick={onSkip}>O‘tkazish</button>
+        </div>
+      )}
     </div>
-    {mode === 'entrance' && <audio ref={narration} src={theme.character === 'Aziz' || theme.character === 'Jasur' ? "/assets/studio-boy-voice.mp3" : "/assets/cartoon-girl-voice.mp3"} preload="auto"/>}
-    {subtitle && <p className="cartoon-caption" aria-live="polite">{subtitle}</p>}
-    {!transitioning&&<button className="cartoon-skip" type="button" onClick={onSkip}>Kadrni o‘tkazish</button>}
-  </div>;
+  );
 }
